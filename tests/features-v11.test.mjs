@@ -86,3 +86,31 @@ test('v1.1.0 replaces clock toggle with Notifications and upgrades manifest clea
   assert.ok(html.includes('id="notifBtn"'));
   assert.ok(html.includes('id="notifDot"'));
 });
+
+test('packages exclude updater.js and unzip.js across Chrome and Edge releases', () => {
+  assert.equal(fs.existsSync(path.join(ROOT, 'js', 'updater.js')), false);
+  assert.equal(fs.existsSync(path.join(ROOT, 'js', 'unzip.js')), false);
+
+  const unpacked = path.resolve('release/Chrome/MyTabs');
+  if (fs.existsSync(unpacked)) {
+    assert.equal(fs.existsSync(path.join(unpacked, 'manifest.json')), true);
+    assert.equal(fs.existsSync(path.join(unpacked, 'js', 'updater.js')), false);
+    assert.equal(fs.existsSync(path.join(unpacked, 'js', 'unzip.js')), false);
+  }
+
+  const chromeZip = path.resolve('release/Chrome/MyTabs.zip');
+  if (fs.existsSync(chromeZip)) {
+    const raw = fs.readFileSync(chromeZip);
+    assert.equal(raw.includes(Buffer.from('js/updater.js')), false);
+    assert.equal(raw.includes(Buffer.from('js/unzip.js')), false);
+    assert.equal(raw.includes(Buffer.from('MyTabs/manifest.json')), true);
+  }
+
+  const edgeZip = path.resolve('release/Edge/MyTabs-Edge-v1.1.0.zip');
+  if (fs.existsSync(edgeZip)) {
+    const raw = fs.readFileSync(edgeZip);
+    assert.equal(raw.includes(Buffer.from('js/updater.js')), false);
+    assert.equal(raw.includes(Buffer.from('js/unzip.js')), false);
+    assert.equal(raw.includes(Buffer.from('manifest.json')), true);
+  }
+});

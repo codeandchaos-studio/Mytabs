@@ -70,7 +70,7 @@ ${highlightsBlock}
 4. Click **Load unpacked** and select your extracted \`MyTabs\` folder.
 
 ### Already Using MyTabs?
-Open a new tab and click **Update now** on the bottom-right notice, or open **Settings > About > Check now**. All your saved apps, notes, and wallpapers stay safe.
+Open a new tab and click **Download** on the bottom-right notice (or open **Settings > About > Check now**), extract the ZIP over your \`MyTabs\` folder, and click **Reload** on \`chrome://extensions\`. All your saved apps, notes, widgets, and wallpapers stay safe.
 
 ### Downloads Included
 - **For Chrome / Brave / Arc (Manual Install)**: \`MyTabs-Chrome-v${version}.zip\` and \`MyTabs.zip\`

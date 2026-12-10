@@ -136,7 +136,7 @@ function writeChecksums(dir, outName, fileNames) {
 const files = INCLUDE_TOP.flatMap((p) => collectFiles(p));
 
 // 1. Chrome Unpacked Release (release/Chrome/)
-// Includes MyTabs/ folder + MyTabs-Chrome-v[version].zip + MyTabs.zip (for one-click Update now)
+// Includes MyTabs/ folder + MyTabs-Chrome-v[version].zip + MyTabs.zip
 const chromeEntries = [];
 for (const f of files) {
   const data = fs.readFileSync(f.full);
@@ -154,24 +154,11 @@ fs.writeFileSync(path.join(chromeDir, chromeCanonical), chromeZipBuf);
 writeChecksums(chromeDir, 'MyTabs-Chrome-SHA256SUMS.txt', [chromeVersioned, chromeCanonical]);
 
 // 2. Microsoft Edge Add-ons Store Release (release/Edge/)
-// Flat ZIP root (manifest.json at root) with self-updater disabled for Edge Store compliance.
-const EDGE_UPDATER_STUB = `// Store build stub: browser store manages extension updates automatically.
-export const JUST_UPDATED = 'upd:just';
-export const canUpdateInPlace = () => false;
-export const forgetFolder = async () => {};
-export const folderName = async () => '';
-export async function installUpdate() {
-  throw new Error('Updates for this build are managed automatically by Microsoft Edge.');
-}
-`;
-
+// Flat ZIP root (manifest.json at root) with STORE_BUILD enabled so Edge Store manages updates.
 const edgeEntries = [];
 for (const f of files) {
-  if (f.rel === 'js/unzip.js') continue;
   let data = fs.readFileSync(f.full);
-  if (f.rel === 'js/updater.js') {
-    data = Buffer.from(EDGE_UPDATER_STUB, 'utf8');
-  } else if (f.rel === 'js/updates.js') {
+  if (f.rel === 'js/updates.js') {
     const patched = data.toString('utf8').replace('export const STORE_BUILD = false;', 'export const STORE_BUILD = true;');
     data = Buffer.from(patched, 'utf8');
   }

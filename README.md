@@ -56,7 +56,7 @@ Pick your browser below and follow the **4 simple steps**.
 </p>
 
 1. **Download the ZIP file**:
-   Click **[Download MyTabs.zip](https://github.com/codeandchaos-studio/Mytabs/releases/latest/download/MyTabs.zip)** (or open the [Releases page](https://github.com/codeandchaos-studio/Mytabs/releases/latest) and download `MyTabs-Chrome-v1.0.0.zip`).
+   Click **[Download MyTabs.zip](https://github.com/codeandchaos-studio/Mytabs/releases/latest/download/MyTabs.zip)** (or open the [Releases page](https://github.com/codeandchaos-studio/Mytabs/releases/latest) and download `MyTabs-Chrome-v1.1.0.zip`).
 2. **Extract (Unzip) the folder**:
    Right-click the downloaded `.zip` file and click **Extract All**. Save the `MyTabs` folder in a safe place (like `Documents\MyTabs`). **Do not delete this folder**, because Chrome runs the extension from it.
 3. **Open Chrome Extensions & turn on Developer Mode**:
@@ -89,7 +89,7 @@ No Developer Mode needed on Microsoft Edge:
 
 - **Google Chrome (Load Unpacked)**:
   Once a day, **MyTabs** checks GitHub for a new release. When an update is ready, a small **Update available** card appears in the **bottom-right corner** of your New Tab page.
-  Click **Update now**, pick your `MyTabs` folder once, and MyTabs updates itself and restarts automatically. All your apps, notes, settings, and wallpapers stay safe!
+  Click **Download**, extract the ZIP over your existing `MyTabs` folder, and click **Reload** on `chrome://extensions`. All your apps, notes, widgets, settings, and wallpapers stay safe!
   You can also check manually anytime in **Settings > About > Check now**.
 - **Microsoft Edge (Edge Add-ons Store)**:
   Microsoft Edge updates the extension automatically in the background whenever a new version is approved. On your very next New Tab after an update, **MyTabs** shows a bottom-right **Updated** notice with a **What's new** button so you never miss new features.
@@ -100,10 +100,10 @@ No Developer Mode needed on Microsoft Edge:
 
 - **Two Dedicated Modes (`Hang Out` & `Work`)**: Switch instantly between **Hang Out** (default **Sunset** wallpaper, streaming & gaming app picks) and **Work** (default **Summit** wallpaper, engineering & productivity app picks).
 - **10 Built-In Landscapes + On-Device 3D Engine**: Choose from **Sunset**, **Summit**, **Aurora**, **Peaks**, **Dawn**, **Drift**, **Emerald**, **Valley**, **Meadow**, and **Skyline**, or create custom depth wallpapers on your own computer.
+- **Top-Right Notifications (Red Dot)**: Catch missed Chrome or Edge browser notifications and signed-in Google alerts with a simple red dot indicator and manage preferences in Settings.
 - **Top-Right My Apps (9-Dot Grid)**: Click the 9-dot launcher and press **Customize** to add (`+`), remove (`-`), reorder, or save custom web links.
-- **Top-Right Account Switcher**: Switch cleanly between signed-in Google accounts (`/u/0`, `/u/1`, ...) and jump straight into Gmail, Drive, Calendar, or Account settings, or hide it anytime.
-- **Google-Focused Search & 4 Recent Searches**: One sculpted glass search bar for instant app matching and Google search, showing your last 4 local searches above the bar.
-- **Optional Clock Toggle**: Turn the big display clock and date on or off anytime from the top-right **Clock** button or **Settings > Clock**.
+- **Top-Right Account Switcher**: Switch cleanly between signed-in Google accounts (`/u/0`, `/u/1`, ...) with profile pictures and jump straight into Gmail, Drive, Calendar, or Account settings, or hide it anytime.
+- **Google-Focused Search & 4 Recent Searches**: One sculpted glass search bar for instant app matching and Google search, showing your last 4 real Google searches above the bar.
 - **Sculpted 3D Glass Dock & Glass Settings Sidebar**: Translucent 3D glass app bar with 32 **Hang Out Picks** and 34 **Work Picks**, plus a frosted Settings sidebar with live **Glass Accent** color themes.
 
 ---
@@ -131,17 +131,18 @@ Mytabs/
 ├── js/
 │   ├── app.js                    Modes (Hang Out / Work), dock, clock, wallpapers, backup
 │   ├── enterprise-topbar.js      9-dot My Apps (+ / -) launcher & Account Switcher
-│   ├── search.js                 Google search, app jump, local 4-item history
+│   ├── notifications.js          Notifications center popover & red dot indicator
+│   ├── background.js             Google & browser notification listener
+│   ├── search.js                 Google search, app jump, live 4-item recent history
 │   ├── widgets*.js / team-*.js   Modular widget system
-│   ├── updates.js / updater.js   URL-pinned GitHub release checker & in-place updater
-│   └── unzip.js                  Bounds-checked ZIP unpacker
+│   └── updates.js                URL-pinned GitHub release update checker
 ├── assets/                       MyTabs icons, lockup, fonts, and 10 wallpapers
 ├── vendor/ort/                   Local ONNX Runtime Web WASM runtime
 ├── scripts/                      Build & verification scripts
 ├── tests/                        Node.js unit test suite
 ├── release/
-│   ├── Chrome/                   MyTabs/ unpacked folder, MyTabs-Chrome-v1.0.0.zip, MyTabs.zip
-│   └── Edge/                     MyTabs-Edge-v1.0.0.zip (Store-ready flat ZIP)
+│   ├── Chrome/                   MyTabs/ unpacked folder, MyTabs-Chrome-v1.1.0.zip, MyTabs.zip
+│   └── Edge/                     MyTabs-Edge-v1.1.0.zip (Store-ready flat ZIP)
 └── .github/workflows/            CI verification & automated GitHub Release workflow
 ```
 

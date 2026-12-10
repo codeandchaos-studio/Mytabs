@@ -57,6 +57,23 @@ jobs:
       - name: Run verification tests against built packages
         run: npm test
 
+      - name: Clean stale or superseded GitHub releases before publishing
+        shell: pwsh
+        run: |
+          $headers = @{
+            Authorization = "Bearer ${{ secrets.GITHUB_TOKEN }}"
+            Accept        = "application/vnd.github+json"
+          }
+          $repo = "${{ github.repository }}"
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $releases = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases?per_page=20" -Headers $headers
+          foreach ($rel in $releases) {
+            if ($rel.tag_name -eq $tag -or $rel.tag_name -eq "v1.0.1") {
+              Write-Host "Deleting existing release $($rel.tag_name) (id $($rel.id))"
+              Invoke-RestMethod -Method Delete -Uri "https://api.github.com/repos/$repo/releases/$($rel.id)" -Headers $headers
+            }
+          }
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:

@@ -8,16 +8,16 @@ test('REPO points to official codeandchaos-studio/Mytabs repository', () => {
 
 test('compareVersions handles semantic and short tags consistently', () => {
   assert.equal(compareVersions('v1', '1.0.0'), 0);
-  assert.ok(compareVersions('1.0.1', '1.0.0') > 0);
-  assert.ok(compareVersions('1.2.0', '1.1.9') > 0);
-  assert.ok(compareVersions('1.0.0', '1.0.1') < 0);
+  assert.ok(compareVersions('1.1.0', '1.0.0') > 0);
+  assert.ok(compareVersions('1.2.0', '1.1.0') > 0);
+  assert.ok(compareVersions('1.0.0', '1.1.0') < 0);
 });
 
 test('pickReleaseZip selects Chrome unpacked MyTabs.zip over Edge Store archive', () => {
   const chosen = pickReleaseZip([
-    { name: 'MyTabs-Edge-v1.0.1.zip', browser_download_url: 'https://github.com/codeandchaos-studio/Mytabs/releases/download/v1.0.1/MyTabs-Edge-v1.0.1.zip' },
-    { name: 'MyTabs-Chrome-v1.0.1.zip', browser_download_url: 'https://github.com/codeandchaos-studio/Mytabs/releases/download/v1.0.1/MyTabs-Chrome-v1.0.1.zip' },
-    { name: 'MyTabs.zip', browser_download_url: 'https://github.com/codeandchaos-studio/Mytabs/releases/download/v1.0.1/MyTabs.zip' },
+    { name: 'MyTabs-Edge-v1.1.0.zip', browser_download_url: 'https://github.com/codeandchaos-studio/Mytabs/releases/download/v1.1.0/MyTabs-Edge-v1.1.0.zip' },
+    { name: 'MyTabs-Chrome-v1.1.0.zip', browser_download_url: 'https://github.com/codeandchaos-studio/Mytabs/releases/download/v1.1.0/MyTabs-Chrome-v1.1.0.zip' },
+    { name: 'MyTabs.zip', browser_download_url: 'https://github.com/codeandchaos-studio/Mytabs/releases/download/v1.1.0/MyTabs.zip' },
   ]);
   assert.match(chosen, /\/MyTabs\.zip$/);
 });

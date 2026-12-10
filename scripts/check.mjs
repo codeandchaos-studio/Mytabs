@@ -29,6 +29,16 @@ mustExist('assets/screenshot.jpg');
 mustExist('newtab.html');
 mustExist('engine.html');
 
+if (fs.existsSync(path.join(ROOT, 'js', 'updater.js'))) errors.push('js/updater.js must not exist');
+if (fs.existsSync(path.join(ROOT, 'js', 'unzip.js'))) errors.push('js/unzip.js must not exist');
+
+const SECURITY_FORBIDDEN_JS = [
+  { name: 'filesystem write API (showDirectoryPicker)', re: /\bshowDirectoryPicker\b/ },
+  { name: 'filesystem write API (createWritable)', re: /\bcreateWritable\b/ },
+  { name: 'runtime self-reload (chrome.runtime.reload)', re: /\bchrome\.runtime\.reload\b/ },
+  { name: 'dynamic code execution (eval/Function/document.write)', re: /(\beval\s*\(|new\s+Function\s*\(|document\.write\s*\()/ },
+];
+
 const wallpapers = ['sunset', 'summit', 'aurora', 'peaks', 'dawn', 'drift', 'emerald', 'valley', 'meadow', 'skyline'];
 for (const w of wallpapers) {
   mustExist(`assets/wall-${w}.jpg`);
@@ -52,6 +62,11 @@ function walk(dir) {
       const rel = path.relative(ROOT, full);
       for (const rule of FORBIDDEN) {
         if (rule.re.test(text)) errors.push(`${rel}: matched ${rule.name}`);
+      }
+      if (/^js[\\/].+\.js$/i.test(rel)) {
+        for (const rule of SECURITY_FORBIDDEN_JS) {
+          if (rule.re.test(text)) errors.push(`${rel}: matched ${rule.name}`);
+        }
       }
     }
   }

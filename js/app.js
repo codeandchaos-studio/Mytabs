@@ -14,7 +14,6 @@ import { openNotes, NOTES_ICON } from './notes.js';
 import { setClock24 } from './timefmt.js';
 import { loadGoogleAccounts } from './google-widget.js';
 import { checkForUpdate, dismissUpdate, currentVersion, compareVersions, STORE_BUILD, REPO } from './updates.js';
-import { canUpdateInPlace, installUpdate, forgetFolder, folderName, JUST_UPDATED } from './updater.js';
 import { pictureColors, clockFillFor, swatchBg, BASE_SWATCHES } from './palette.js';
 import { initEnterpriseTopbar } from './enterprise-topbar.js';
 import { initNotifications } from './notifications.js';
@@ -1833,19 +1832,6 @@ const SETTINGS = [
           { label: 'Preview update card', onClick: () => showUpdate({ previewDemo: true }) },
         ],
       },
-      {
-        type: 'buttons', label: 'Install here', when: () => canUpdateInPlace(),
-        hint: () => (updateFolder ? `Updates install into your “${updateFolder}” folder. Update now installs the latest version from GitHub.` : 'Update now installs the latest version from GitHub. The first time, it asks for the folder MyTabs is installed in.'),
-        buttons: [
-          { label: 'Update now', kind: 'primary', onClick: async () => {
-            try { updateFound = await checkForUpdate({ force: true, ignoreDismissed: true }); } catch { updateFound = null; }
-            if (!updateFound) { updateHint = `You have the latest version (${appVersion})`; settingsUI.refresh(); return; }
-            showUpdate({ again: true });
-            await runUpdate(updateFound, $('#updNote'), null);
-          } },
-          { label: 'Forget folder', onClick: async () => { await forgetFolder(); updateFolder = ''; settingsUI.refresh(); } },
-        ],
-      },
     ],
   },
 ];
@@ -2904,8 +2890,7 @@ async function addGoogleFolder() {
 }
 
 /* ---------- "A new version is out" (js/updates.js) ---------- */
-let appVersion = '', updateFound = null, updateHint = 'Checks for a new version once a day', updateFolder = '';
-folderName().then((n) => { updateFolder = n; }).catch(() => {});
+let appVersion = '', updateFound = null, updateHint = 'Checks for a new version once a day';
 currentVersion().then((v) => { appVersion = v; });
 function hideUpdate() {
   const el = $('#updNote');
@@ -2914,11 +2899,9 @@ function hideUpdate() {
   setTimeout(() => el.remove(), 300);
 }
 const X_ICON = '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>';
-const NOTE_SUB = (inPlace) => (inPlace
-  ? 'Installs in a few seconds. Your settings, notes and wallpapers stay.'
-  : 'Download it, unzip it over your MyTabs folder, then press ↻ on the extensions page.');
+const NOTE_SUB = 'Download the update zip, extract it over your MyTabs folder, then click Reload on the extensions page. Your apps, notes and wallpapers stay.';
 
-/** The update card: MyTabs's icon, the version change, a progress bar while it installs. */
+/** The update card: MyTabs's icon, the version change, Download and What's new links. */
 async function showUpdate({ again = false, previewDemo = false } = {}) {
   if (!previewDemo && state.settings.updateCheck === false) return;
   const rel = previewDemo
@@ -2931,7 +2914,6 @@ async function showUpdate({ again = false, previewDemo = false } = {}) {
   el.id = 'updNote';
   el.className = 'upd-note';
   el.setAttribute('role', 'status');
-  const inPlace = canUpdateInPlace() || !!rel.previewDemo;
   el.innerHTML = `
     <div class="upd-top">
       <img class="upd-logo" src="assets/icon48.png" alt="">
@@ -2939,84 +2921,33 @@ async function showUpdate({ again = false, previewDemo = false } = {}) {
       <button type="button" class="upd-x" aria-label="Dismiss until the next version" title="Dismiss until the next version">${X_ICON}</button>
     </div>
     <p class="upd-sub"></p>
-    <div class="upd-bar" hidden><span></span></div>
-    <div class="upd-btns">${inPlace ? '<button type="button" class="upd-btn primary wide" data-k="go">Update now</button>' : ''}<a class="upd-btn" target="_blank" rel="noopener" data-k="notes">What’s new</a><a class="upd-btn${inPlace ? '' : ' primary'}" target="_blank" rel="noopener" data-k="dl">Download</a></div>`;
+    <div class="upd-btns"><a class="upd-btn primary wide" target="_blank" rel="noopener" data-k="dl">Download</a><a class="upd-btn" target="_blank" rel="noopener" data-k="notes">What’s new</a></div>`;
   el.querySelector('.upd-title').textContent = `MyTabs ${rel.version}`;
   el.querySelector('.upd-ver').textContent = `You have ${appVersion || '1.0.0'}`;
-  el.querySelector('.upd-sub').textContent = NOTE_SUB(inPlace);
+  el.querySelector('.upd-sub').textContent = NOTE_SUB;
   el.querySelector('[data-k="notes"]').href = rel.notes;
   el.querySelector('[data-k="dl"]').href = rel.download;
-  el.querySelector('[data-k="go"]')?.addEventListener('click', (e) => runUpdate(rel, el, e.currentTarget));
   el.querySelector('.upd-x').addEventListener('click', () => { if (!rel.previewDemo) dismissUpdate(rel.version); hideUpdate(); });
   document.body.append(el);
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')));
 }
 
-// Before the folder picker opens (first time only): say exactly which folder to choose.
-const askForFolder = () => uiConfirm({
-  title: 'Choose your MyTabs folder',
-  message: 'Next, pick the folder MyTabs is installed in: the one you chose with “Load unpacked”, with manifest.json inside. Then allow MyTabs to edit it.\n\nNot sure where it is? Open chrome://extensions, click Details on MyTabs and look at “Loaded from”.',
-  confirmLabel: 'Choose folder',
-});
-
-// "Update now" (js/updater.js): writes the new release into the MyTabs folder, then reloads.
-async function runUpdate(rel, note, btn) {
-  const sub = note?.querySelector('.upd-sub'), bar = note?.querySelector('.upd-bar');
-  const say = (t, bad = false) => { if (sub) { sub.textContent = t; sub.classList.toggle('upd-err', bad); } else if (bad) uiAlert({ title: 'Couldn’t update', message: t }); };
-  const progress = (f) => {
-    if (!bar) return;
-    bar.hidden = f == null;
-    if (f != null) bar.firstElementChild.style.width = `${Math.round(f * 100)}%`;
-  };
-  if (btn) { btn.disabled = true; btn.textContent = 'Updating…'; }
-  note?.classList.add('busy');
-  if (rel.previewDemo) {
-    const steps = [
-      ['Downloading… 35%', 0.35],
-      ['Downloading… 80%', 0.7],
-      ['Unpacking…', 0.78],
-      ['Installing…', 0.94],
-      ['Updated to MyTabs 1.2.0 (preview)', 1],
-    ];
-    for (const [label, frac] of steps) {
-      say(label); progress(frac);
-      await new Promise((r) => setTimeout(r, 340));
-    }
-    note?.classList.remove('busy');
-    note?.classList.add('done');
-    if (btn) { btn.disabled = false; btn.textContent = 'Done'; }
-    return;
-  }
-  try {
-    await installUpdate(rel, (t, f) => { say(t); progress(f); }, { beforePick: askForFolder });
-    note?.classList.add('done');
-  } catch (e) {
-    note?.classList.remove('busy');
-    progress(null);
-    if (btn) { btn.disabled = false; btn.textContent = 'Update now'; }
-    if (e?.name === 'AbortError') { say(NOTE_SUB(true)); return; } // closed the folder picker
-    say(`${e?.message || 'The update didn’t finish.'} You can also use Download.`, true);
-  }
-}
-// After an update (in-place Chrome update OR Edge Add-ons background update):
+// After a Chrome reload update or Edge Add-ons background update:
 // show a clean confirmation + "What's new" link on the next new tab.
 const LAST_SEEN_VER = 'app:ver';
 async function sayUpdated() {
   const curVer = appVersion || (await currentVersion());
-  const got = await store.get([JUST_UPDATED, LAST_SEEN_VER]);
-  const justV = got[JUST_UPDATED];
+  const got = await store.get(LAST_SEEN_VER);
   const prevV = got[LAST_SEEN_VER];
-  if (justV) store.remove(JUST_UPDATED);
 
-  if (!prevV && !justV) {
+  if (!prevV) {
     if (curVer && curVer !== '0') await store.set({ [LAST_SEEN_VER]: curVer });
     return;
   }
 
-  const upgraded = curVer && curVer !== '0' && prevV && compareVersions(curVer, prevV) > 0;
-  const matchedJust = justV && justV === curVer;
+  const upgraded = curVer && curVer !== '0' && compareVersions(curVer, prevV) > 0;
   if (curVer && curVer !== '0' && prevV !== curVer) await store.set({ [LAST_SEEN_VER]: curVer });
-  if (!upgraded && !matchedJust) return;
+  if (!upgraded) return;
 
   const el = document.createElement('div');
   el.className = 'upd-note upd-done';
