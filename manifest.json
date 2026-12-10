@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "MyTabs",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "MyTabs: tabs refined. Calm new tab with app dock, My Apps, Account Switcher, widgets, and 3D wallpapers.",
   "chrome_url_overrides": {
     "newtab": "newtab.html"
