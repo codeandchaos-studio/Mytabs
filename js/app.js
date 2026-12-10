@@ -17,6 +17,7 @@ import { checkForUpdate, dismissUpdate, currentVersion, compareVersions, STORE_B
 import { canUpdateInPlace, installUpdate, forgetFolder, folderName, JUST_UPDATED } from './updater.js';
 import { pictureColors, clockFillFor, swatchBg, BASE_SWATCHES } from './palette.js';
 import { initEnterpriseTopbar } from './enterprise-topbar.js';
+import { initNotifications } from './notifications.js';
 
 // Built-in Notes app: a tile like any other, opening the notes overlay (newtab.html#notes).
 const NOTES_URL = new URL('newtab.html#notes', location.href).href;
@@ -32,9 +33,13 @@ const ICON_TTL = 1000 * 60 * 60 * 24 * 30; // re-check cached icons monthly
 const DEFAULT_SETTINGS = {
   brandfetchId: '',
   clock24: false,
-  clockShown: true,
   clockSeconds: false,
   clockMini: false,    // small clock in the top bar instead of the big one
+  notificationsOn: true, // top-right browser Notifications center with red dot indicator
+  notifWebOn: true,
+  notifGoogleOn: true,
+  notifDesktopToast: true,
+  notifHidePreview: false,
   night: false,
   uiAccent: 'azure',   // glass accent theme for Settings & controls
   myAppsOn: true,      // top-right 9-dot My Apps launcher
@@ -112,7 +117,7 @@ function loadClock(st = state) {
 }
 
 // Settings that always stay the same in both modes, even with separate setups.
-const SHARED_KEYS = ['searchApps', 'searchNewTab', 'searchAnywhere', 'searchHints', 'modesOn', 'splitModes', 'showAdvanced', 'brandfetchId', 'weatherLoc', 'builtinClockTop', 'updateCheck', 'uiAccent', 'myAppsOn', 'accountSwitcherOn', 'topbarAutoHide', 'clockShown'];
+const SHARED_KEYS = ['searchApps', 'searchNewTab', 'searchAnywhere', 'searchHints', 'modesOn', 'splitModes', 'showAdvanced', 'brandfetchId', 'weatherLoc', 'builtinClockTop', 'updateCheck', 'uiAccent', 'myAppsOn', 'accountSwitcherOn', 'topbarAutoHide', 'notificationsOn', 'notifWebOn', 'notifGoogleOn', 'notifDesktopToast', 'notifHidePreview'];
 
 /**
  * Bring stored state up to date and line it up with the active mode:
@@ -123,6 +128,7 @@ const SHARED_KEYS = ['searchApps', 'searchNewTab', 'searchAnywhere', 'searchHint
 function normalize(st) {
   st = migrate(st);
   st.settings = { ...DEFAULT_SETTINGS, ...st.settings };
+  delete st.settings.clockShown;
   // "No location" used to mean "my location": keep that for anyone who already had weather on.
   if (!st.wxLocSet) {
     if (st.settings.weatherOn && !st.settings.weatherLoc) st.settings.weatherLoc = { auto: true };
@@ -198,12 +204,12 @@ function setSplitModes(on) {
 function applyAllSettings() {
   lastMinute = '';
   applyWidgetsShown();
-  applyClockShown();
   applyTypeStyle();
   applyNight();
   applyUiAccent();
   applyTopbarAutoHide();
   enterpriseTopbar?.syncVisibility();
+  notificationsUI?.syncVisibility();
   refreshWeather();
   syncAdvanced();
 }
@@ -452,7 +458,7 @@ function fitTopbar() {
     : [[], ['tb-compact'], ['tb-compact', 'tb-no-night'], ['tb-compact', 'tb-no-night', 'tb-no-widgets']];
   const fits = (lv) => {
     const left = lv.includes('tb-compact') ? smallNav : fullNav;
-    const extraRight = 1 + (state.settings.myAppsOn !== false ? 1 : 0) + (state.settings.accountSwitcherOn !== false ? 1 : 0);
+    const extraRight = (state.settings.notificationsOn !== false ? 1 : 0) + (state.settings.myAppsOn !== false ? 1 : 0) + (state.settings.accountSwitcherOn !== false ? 1 : 0);
     const nBtn = (lv.includes('tb-no-night') ? 0 : 1) + (lv.includes('tb-no-widgets') ? 0 : 1) + extraRight;
     const right = nBtn ? nBtn * btn + (nBtn - 1) * btnGap : 0;
     if (!mini) return pad + left + room + right + pad <= W;
@@ -532,23 +538,6 @@ async function switchMode(id) {
   await wait(250); // partway into the wallpaper blend
   if (turn === switchTurn) document.body.classList.remove('clock-out');
 }
-
-function applyClockShown() {
-  const on = state.settings.clockShown !== false;
-  document.body.classList.toggle('clock-hidden', !on);
-  const b = $('#clockBtn');
-  if (b) {
-    b.setAttribute('aria-pressed', String(on));
-    b.title = on ? 'Hide clock' : 'Show clock';
-    b.setAttribute('aria-label', b.title);
-  }
-}
-$('#clockBtn')?.addEventListener('click', () => {
-  state.settings.clockShown = state.settings.clockShown === false;
-  applyClockShown();
-  if (sdlg.open) settingsUI.refresh();
-  save();
-});
 
 function applyWidgetsShown() {
   const on = state.settings.widgetsShown !== false;
@@ -1458,6 +1447,7 @@ const ICON = {
   weather: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="8" r="3"/><path d="M8.5 2.5v1M3 8h1M4.6 4.1l.7.7"/><path d="M8 19h9.5a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.6 1.2A2.9 2.9 0 0 0 8 19z"/></svg>',
   modes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="5"/><circle cx="16" cy="12" r="3" fill="currentColor"/></svg>',
   about: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/></svg>',
+  notifications: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.8 9.8a5.2 5.2 0 0 1 10.4 0c0 4.6 1.8 6.1 1.8 6.1H5s1.8-1.5 1.8-6.1Z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>',
   data: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7" ry="2.8"/><path d="M5 6v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6M5 12v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-6"/></svg>',
 };
 const pct = (v) => `${v}%`;
@@ -1500,13 +1490,8 @@ const SETTINGS = [
     id: 'clock',
     title: 'Clock',
     icon: ICON.clock,
-    summary: () => (state.settings.clockShown === false ? 'Hidden' : (state.settings.clockMini ? 'Small, in the top bar' : `At ${currentClockTop()}% · ${state.settings.clockScale}% size`) + ` · ${state.settings.clock24 ? '24' : '12'}-hour`),
+    summary: () => (state.settings.clockMini ? 'Small, in the top bar' : `At ${currentClockTop()}% · ${state.settings.clockScale}% size`) + ` · ${state.settings.clock24 ? '24' : '12'}-hour`,
     items: [
-      {
-        type: 'toggle', key: 'clockShown', label: 'Show clock',
-        hint: 'Display the clock and date on the new tab (also toggleable from the top bar)',
-        onChange: () => { applyClockShown(); settingsUI.refresh(); },
-      },
       // Everyday: Position, Size, 24-hour time. Advanced adds Weight, Fade, Colour and the rest.
       {
         type: 'slider', label: 'Position', hint: 'Saved with this wallpaper, along with the rest of the clock', min: 2, max: 40, step: 0.5, format: pct,
@@ -1721,6 +1706,61 @@ const SETTINGS = [
         type: 'toggle', key: 'topbarAutoHide', label: 'Auto-hide top bar', advanced: true,
         hint: 'Keep top bar hidden until you hover near the top edge',
         onChange: () => applyTopbarAutoHide(),
+      },
+    ],
+  },
+  {
+    id: 'notifications',
+    title: 'Notifications',
+    icon: ICON.notifications,
+    summary: () => (state.settings.notificationsOn === false ? 'Off' : 'Red dot indicator · browser & Google alerts'),
+    items: [
+      {
+        type: 'toggle', key: 'notificationsOn', label: 'Show Notifications button',
+        hint: 'Top-right bell with a red dot for unread Chrome or Edge notifications',
+        onChange: () => { notificationsUI?.syncVisibility(); fitTopbar(); },
+      },
+      {
+        type: 'toggle', key: 'notifGoogleOn', label: 'Google account alerts',
+        hint: 'Check signed-in Google accounts for new emails and alerts',
+        onChange: () => notificationsUI?.refresh(),
+      },
+      {
+        type: 'toggle', key: 'notifWebOn', label: 'Capture browser notifications',
+        hint: 'Save notifications raised by open Chrome or Edge tabs so missed banners stay visible here',
+      },
+      {
+        type: 'toggle', key: 'notifDesktopToast', label: 'Show Windows banner notifications',
+        hint: 'Also show new Google alerts in your Windows notification panel',
+      },
+      {
+        type: 'toggle', key: 'notifHidePreview', label: 'Hide message details', advanced: true,
+        hint: 'Show title and source only inside the notifications list',
+        onChange: () => notificationsUI?.refresh(),
+      },
+      {
+        type: 'buttons', label: 'Notifications check',
+        buttons: [
+          {
+            label: 'Send test alert',
+            onClick: async (btn) => {
+              if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+                await chrome.runtime.sendMessage({ type: 'mytabs:testNotif' }).catch(() => {});
+              }
+              notificationsUI?.refresh();
+              btn.textContent = 'Sent';
+              setTimeout(() => { btn.textContent = 'Send test alert'; }, 1400);
+            },
+          },
+          {
+            label: 'Clear all',
+            kind: 'danger-ghost',
+            onClick: async () => {
+              await store.set({ 'mytabs:notifications': [] });
+              notificationsUI?.refresh();
+            },
+          },
+        ],
       },
     ],
   },
@@ -1955,7 +1995,11 @@ $('#showAdvanced').addEventListener('change', () => {
 });
 
 /* open / close: slides in from the right, slides back out; outside click closes */
-function openSettings() {
+function openSettings(sectionId = null) {
+  if (sectionId) {
+    const sec = $(`#settingsBody .s-section[data-id="${sectionId}"]`);
+    if (sec && !sec.classList.contains('open')) sec.querySelector(':scope > .s-head')?.click();
+  }
   if (sdlg.open) return;
   setDrawer(false);
   settingsUI.refresh();
@@ -2836,6 +2880,7 @@ const widgets = createWidgetLayer({
 });
 
 let enterpriseTopbar = null;
+let notificationsUI = null;
 function applyTopbarAutoHide() {
   $('.topbar')?.classList.toggle('autohide', !!state?.settings?.topbarAutoHide);
 }
@@ -2877,7 +2922,7 @@ const NOTE_SUB = (inPlace) => (inPlace
 async function showUpdate({ again = false, previewDemo = false } = {}) {
   if (!previewDemo && state.settings.updateCheck === false) return;
   const rel = previewDemo
-    ? { version: '1.1.0', title: 'MyTabs 1.1.0', notes: `https://github.com/${REPO}/releases`, download: `https://github.com/${REPO}/releases/latest/download/MyTabs.zip`, previewDemo: true }
+    ? { version: '1.2.0', title: 'MyTabs 1.2.0', notes: `https://github.com/${REPO}/releases`, download: `https://github.com/${REPO}/releases/latest/download/MyTabs.zip`, previewDemo: true }
     : (again ? updateFound : await checkForUpdate().catch(() => null));
   if (!rel) return;
   updateFound = rel;
@@ -2931,7 +2976,7 @@ async function runUpdate(rel, note, btn) {
       ['Downloading… 80%', 0.7],
       ['Unpacking…', 0.78],
       ['Installing…', 0.94],
-      ['Updated to MyTabs 1.1.0 (preview)', 1],
+      ['Updated to MyTabs 1.2.0 (preview)', 1],
     ];
     for (const [label, frac] of steps) {
       say(label); progress(frac);
@@ -3007,12 +3052,19 @@ async function boot() {
     getSettings: () => state.settings,
     save,
     onVisibilityChange: () => { settingsUI.refresh(); fitTopbar(); },
+    onOpenPopover: () => notificationsUI?.close(),
+  });
+  notificationsUI = initNotifications({
+    getSettings: () => state.settings,
+    onOpenPopover: () => enterpriseTopbar?.closeAll(),
+    onOpenSettings: (id) => openSettings(id),
   });
   enterpriseTopbar?.syncVisibility();
+  notificationsUI?.syncVisibility();
   applyTopbarAutoHide();
+  document.body.classList.remove('clock-hidden');
   applyWallpaper();
   applyNight();
-  applyClockShown();
   applyWidgetsShown();
   applySearchOn(); searchUI.refresh();
   tick();
@@ -3053,9 +3105,9 @@ async function boot() {
     document.body.dataset.mode = state.activeProfile;
     iconCache.clear();
     applyNight();
-    applyClockShown();
     applyUiAccent();
     applyWidgetsShown();
+    notificationsUI?.syncVisibility();
     applySearchOn();
     searchUI.refresh();
     renderProfiles();

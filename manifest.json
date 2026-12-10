@@ -1,12 +1,37 @@
 {
   "manifest_version": 3,
   "name": "MyTabs",
-  "version": "1.0.1",
-  "description": "MyTabs: tabs refined. Calm new tab with app dock, My Apps, Account Switcher, widgets, and 3D wallpapers.",
+  "version": "1.1.0",
+  "description": "MyTabs: tabs refined. Calm new tab with app dock, My Apps, Account Switcher, notifications, widgets, and wallpapers.",
   "chrome_url_overrides": {
     "newtab": "newtab.html"
   },
+  "background": {
+    "service_worker": "js/background.js",
+    "type": "module"
+  },
   "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "js/notif-main.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "js/notif-bridge.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    },
     {
       "matches": [
         "*://*.primevideo.com/*",
@@ -47,7 +72,10 @@
     "unlimitedStorage",
     "favicon",
     "geolocation",
-    "identity"
+    "identity",
+    "history",
+    "notifications",
+    "alarms"
   ],
   "host_permissions": [
     "<all_urls>"

@@ -8,16 +8,48 @@ export const ENGINES = [
 ];
 
 const HISTORY_KEY = 'mytabs:searchHistory';
-const HISTORY_SEEDED_KEY = 'mytabs:searchSeeded';
-const MAX_HISTORY = 30;
+const HISTORY_REMOVED_KEY = 'mytabs:searchRemoved';
+const HISTORY_CLEAN_V11_KEY = 'mytabs:searchCleanV11';
+const MAX_HISTORY = 40;
+const MAX_REMOVED = 80;
 const MAX_SUGGESTIONS = 4;
-const SEED_HISTORY = [
+const LEGACY_SEED_SET = new Set([
   'code and chaos',
   'chrome extension manifest v3',
   '4k landscape wallpapers',
   'github actions release workflow',
   'css backdrop filter glass',
-];
+]);
+
+export function extractGoogleSearchQuery(rawUrl) {
+  try {
+    const u = new URL(String(rawUrl || ''));
+    if (!/^https?:$/i.test(u.protocol)) return '';
+    if (!/(^|\.)google\.[a-z.]+$/i.test(u.hostname)) return '';
+    if (!/^\/search/i.test(u.pathname)) return '';
+    const q = (u.searchParams.get('q') || '').replace(/\s+/g, ' ').trim();
+    if (!q || q.length > 160) return '';
+    return q;
+  } catch {
+    return '';
+  }
+}
+
+export function mergeRecentSearches({ localTerms = [], browserTerms = [], removedTerms = [], limit = MAX_HISTORY } = {}) {
+  const blocked = new Set(removedTerms.map((s) => String(s || '').trim().toLowerCase()).filter(Boolean));
+  const seen = new Set();
+  const merged = [];
+  for (const raw of [...localTerms, ...browserTerms]) {
+    const clean = String(raw || '').replace(/\s+/g, ' ').trim();
+    if (!clean) continue;
+    const low = clean.toLowerCase();
+    if (blocked.has(low) || seen.has(low)) continue;
+    seen.add(low);
+    merged.push(clean);
+    if (merged.length >= limit) break;
+  }
+  return merged;
+}
 
 const ICON = {
   search: '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l4.5 4.5"/></g></svg>',
@@ -87,32 +119,77 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
   let histSel = -1;       // selected recent search index (-1 = none)
   let lastKey = '';
   let historyList = [];
+  let removedList = [];
+
+  async function readBrowserGoogleHistory() {
+    if (typeof chrome === 'undefined' || !chrome.history?.search) return [];
+    try {
+      const items = await chrome.history.search({
+        text: 'google.',
+        maxResults: 120,
+        startTime: Date.now() - 60 * 24 * 60 * 60 * 1000,
+      });
+      const sorted = [...(items || [])].sort((a, b) => (b.lastVisitTime || 0) - (a.lastVisitTime || 0));
+      const out = [];
+      for (const item of sorted) {
+        const q = extractGoogleSearchQuery(item.url);
+        if (q) out.push(q);
+      }
+      return out;
+    } catch {
+      return [];
+    }
+  }
 
   async function loadHistory() {
-    const got = await store.get([HISTORY_KEY, HISTORY_SEEDED_KEY]);
-    if (Array.isArray(got[HISTORY_KEY])) {
-      historyList = got[HISTORY_KEY];
-    } else if (!got[HISTORY_SEEDED_KEY]) {
-      historyList = [...SEED_HISTORY];
-      await store.set({ [HISTORY_KEY]: historyList, [HISTORY_SEEDED_KEY]: true });
-    } else {
-      historyList = [];
+    const got = await store.get([HISTORY_KEY, HISTORY_REMOVED_KEY, HISTORY_CLEAN_V11_KEY]);
+    let savedLocal = Array.isArray(got[HISTORY_KEY]) ? got[HISTORY_KEY] : [];
+    removedList = Array.isArray(got[HISTORY_REMOVED_KEY]) ? got[HISTORY_REMOVED_KEY] : [];
+
+    if (!got[HISTORY_CLEAN_V11_KEY]) {
+      savedLocal = savedLocal.filter((term) => !LEGACY_SEED_SET.has(String(term || '').trim().toLowerCase()));
+      await store.set({ [HISTORY_KEY]: savedLocal, [HISTORY_CLEAN_V11_KEY]: true });
     }
+
+    const browserTerms = await readBrowserGoogleHistory();
+    // Order freshest browser searches alongside saved MyTabs searches so latest searches appear first.
+    historyList = mergeRecentSearches({
+      localTerms: [...browserTerms.slice(0, 8), ...savedLocal],
+      browserTerms,
+      removedTerms: removedList,
+      limit: MAX_HISTORY,
+    });
+    if (root.classList.contains('open')) update();
   }
   loadHistory();
 
   async function saveHistoryTerm(term) {
-    const clean = term.trim();
+    const clean = term.replace(/\s+/g, ' ').trim();
     if (!clean) return;
     const lower = clean.toLowerCase();
-    historyList = [clean, ...historyList.filter((h) => h.toLowerCase() !== lower)].slice(0, MAX_HISTORY);
-    await store.set({ [HISTORY_KEY]: historyList, [HISTORY_SEEDED_KEY]: true });
+    removedList = removedList.filter((h) => h.toLowerCase() !== lower);
+    historyList = mergeRecentSearches({
+      localTerms: [clean, ...historyList],
+      removedTerms: removedList,
+      limit: MAX_HISTORY,
+    });
+    await store.set({
+      [HISTORY_KEY]: historyList,
+      [HISTORY_REMOVED_KEY]: removedList,
+      [HISTORY_CLEAN_V11_KEY]: true,
+    });
   }
 
   async function removeHistoryTerm(term) {
-    const lower = term.toLowerCase();
+    const clean = String(term || '').trim();
+    const lower = clean.toLowerCase();
     historyList = historyList.filter((h) => h.toLowerCase() !== lower);
-    await store.set({ [HISTORY_KEY]: historyList, [HISTORY_SEEDED_KEY]: true });
+    removedList = [clean, ...removedList.filter((h) => h.toLowerCase() !== lower)].slice(0, MAX_REMOVED);
+    await store.set({
+      [HISTORY_KEY]: historyList,
+      [HISTORY_REMOVED_KEY]: removedList,
+      [HISTORY_CLEAN_V11_KEY]: true,
+    });
     update();
   }
 
@@ -297,7 +374,15 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
     go(e.url(encodeURIComponent(q)));
   }
 
-  input.addEventListener('focus', open);
+  input.addEventListener('focus', () => { open(); loadHistory(); });
+  if (typeof chrome !== 'undefined' && chrome.history?.onVisited) {
+    chrome.history.onVisited.addListener((item) => {
+      if (extractGoogleSearchQuery(item?.url)) loadHistory();
+    });
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) loadHistory();
+  });
   bar.addEventListener('click', () => input.focus());
   input.addEventListener('input', () => { root.classList.remove('menu-open'); update(); });
   input.addEventListener('keydown', (ev) => {

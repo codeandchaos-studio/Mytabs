@@ -90,7 +90,7 @@ function faviconFor(url) {
   }
 }
 
-export function initEnterpriseTopbar({ getSettings, save, onVisibilityChange }) {
+export function initEnterpriseTopbar({ getSettings, save, onVisibilityChange, onOpenPopover }) {
   const myAppsBtn = document.getElementById('myAppsBtn');
   const myAppsPop = document.getElementById('myAppsPop');
   const accountBtn = document.getElementById('accountBtn');
@@ -168,13 +168,49 @@ export function initEnterpriseTopbar({ getSettings, save, onVisibilityChange }) 
     return m;
   }
 
-  function renderIconHtml(app) {
-    if (app.iconType && ICONS[app.iconType]) return ICONS[app.iconType];
+  function renderIconNode(app) {
+    if (app.iconType && ICONS[app.iconType]) {
+      const span = document.createElement('span');
+      span.innerHTML = ICONS[app.iconType];
+      return span.firstElementChild || span;
+    }
     const fav = faviconFor(app.rawUrl || '');
     const letter = (app.name || 'A')[0].toUpperCase();
-    return fav
-      ? `<img src="${fav}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ma-letter',textContent:'${letter}'}))">`
-      : `<span class="ma-letter">${letter}</span>`;
+    const fallback = () => Object.assign(document.createElement('span'), { className: 'ma-letter', textContent: letter });
+    if (!fav) return fallback();
+    const img = document.createElement('img');
+    img.src = fav;
+    img.alt = '';
+    img.addEventListener('error', () => img.replaceWith(fallback()));
+    return img;
+  }
+
+  function makeAvatarNode(acc, sizeCls = '') {
+    const wrap = document.createElement('span');
+    wrap.className = `acc-avatar ${sizeCls}`.trim();
+    const bg = acc.guest ? '#4b5563' : avatarBg(acc.email);
+    const ini = acc.guest ? '?' : initialsOf(acc.email, acc.name);
+    wrap.style.background = bg;
+
+    const letter = document.createElement('span');
+    letter.className = 'acc-avatar-ini';
+    letter.textContent = ini;
+    wrap.append(letter);
+
+    if (!acc.guest && acc.avatar) {
+      const img = document.createElement('img');
+      img.className = 'acc-avatar-img';
+      img.alt = '';
+      img.referrerPolicy = 'no-referrer';
+      img.src = acc.avatar;
+      letter.hidden = true;
+      img.addEventListener('error', () => {
+        img.remove();
+        letter.hidden = false;
+      });
+      wrap.append(img);
+    }
+    return wrap;
   }
 
   function renderMyApps() {
@@ -227,7 +263,8 @@ export function initEnterpriseTopbar({ getSettings, save, onVisibilityChange }) 
           link.target = '_blank';
           link.rel = 'noopener';
         }
-        link.innerHTML = `<span class="ma-ico">${renderIconHtml(app)}</span><span class="ma-name"></span>`;
+        link.innerHTML = '<span class="ma-ico"></span><span class="ma-name"></span>';
+        link.querySelector('.ma-ico').append(renderIconNode(app));
         link.querySelector('.ma-name').textContent = app.name;
         item.append(link);
 
@@ -276,7 +313,8 @@ export function initEnterpriseTopbar({ getSettings, save, onVisibilityChange }) 
         chip.type = 'button';
         chip.className = 'ma-cat-chip';
         chip.title = `Add ${app.name}`;
-        chip.innerHTML = `<span class="ma-cat-ico">${renderIconHtml(app)}</span><span class="ma-cat-name"></span><span class="ma-cat-plus">+</span>`;
+        chip.innerHTML = '<span class="ma-cat-ico"></span><span class="ma-cat-name"></span><span class="ma-cat-plus">+</span>';
+        chip.querySelector('.ma-cat-ico').append(renderIconNode(app));
         chip.querySelector('.ma-cat-name').textContent = app.name;
         chip.addEventListener('click', () => {
           myAppsState.enabledIds.push(app.id);
@@ -315,22 +353,21 @@ export function initEnterpriseTopbar({ getSettings, save, onVisibilityChange }) 
 
   function renderAccountTrigger() {
     const acc = activeAccount();
-    const bg = acc.guest ? '#4b5563' : avatarBg(acc.email);
-    const ini = acc.guest ? '?' : initialsOf(acc.email, acc.name);
-    accountBtn.title = acc.guest ? 'Account Switcher (Sign in to Google)' : `Account: ${acc.email}`;
+    accountBtn.title = acc.guest ? 'Account Switcher (Sign in to Google)' : `${displayNameOf(acc)} (${acc.email})`;
     accountBtn.setAttribute('aria-label', acc.guest ? 'Sign in to Google account' : `Switch account (${acc.email})`);
-    accountBtn.innerHTML = `<span class="acc-ring"><span class="acc-avatar" style="background:${bg}">${ini}</span></span>`;
+    const ring = document.createElement('span');
+    ring.className = 'acc-ring';
+    ring.append(makeAvatarNode(acc));
+    accountBtn.replaceChildren(ring);
   }
 
   function renderAccountPopover() {
     const active = activeAccount();
-    const bg = active.guest ? '#4b5563' : avatarBg(active.email);
-    const ini = active.guest ? '?' : initialsOf(active.email, active.name);
     const u = active.index || 0;
 
     accountPop.innerHTML = `
       <div class="ac-hero">
-        <span class="acc-ring lg"><span class="acc-avatar lg" style="background:${bg}">${ini}</span></span>
+        <span class="acc-ring lg" id="acHeroRing"></span>
         <div class="ac-hero-meta">
           <div class="ac-hero-name"></div>
           <div class="ac-hero-email"></div>
@@ -358,6 +395,7 @@ export function initEnterpriseTopbar({ getSettings, save, onVisibilityChange }) 
       </div>
     `;
 
+    accountPop.querySelector('#acHeroRing')?.append(makeAvatarNode(active, 'lg'));
     accountPop.querySelector('.ac-hero-name').textContent = displayNameOf(active);
     accountPop.querySelector('.ac-hero-email').textContent = active.email;
 
@@ -373,11 +411,11 @@ export function initEnterpriseTopbar({ getSettings, save, onVisibilityChange }) 
       row.setAttribute('role', 'option');
       row.setAttribute('aria-selected', String(isCur));
       row.innerHTML = `
-        <span class="acc-avatar sm" style="background:${avatarBg(acc.email)}">${initialsOf(acc.email, acc.name)}</span>
         <span class="ac-row-meta"><b></b><span></span></span>
         <span class="ac-row-u">/u/${acc.index}</span>
         ${isCur ? '<span class="ac-check" aria-hidden="true">&#10003;</span>' : ''}
       `;
+      row.prepend(makeAvatarNode(acc, 'sm'));
       row.querySelector('b').textContent = displayNameOf(acc);
       row.querySelector('.ac-row-meta span').textContent = acc.email;
       row.addEventListener('click', () => {
@@ -433,6 +471,7 @@ export function initEnterpriseTopbar({ getSettings, save, onVisibilityChange }) 
     e.stopPropagation();
     const next = myAppsPop.hidden;
     closeAll();
+    onOpenPopover?.('myapps');
     if (next) {
       renderMyApps();
       setPop(myAppsPop, myAppsBtn, true);
@@ -443,6 +482,7 @@ export function initEnterpriseTopbar({ getSettings, save, onVisibilityChange }) 
     e.stopPropagation();
     const next = accountPop.hidden;
     closeAll();
+    onOpenPopover?.('account');
     if (next) {
       renderAccountPopover();
       setPop(accountPop, accountBtn, true);

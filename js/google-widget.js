@@ -12,6 +12,123 @@ const CACHE = 'gacc:list';
 const MAX = 10;
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
 
+export function normalizeGoogleAvatar(raw) {
+  if (!raw || typeof raw !== 'string') return '';
+  let url = raw.trim()
+    .replace(/\\u003d/gi, '=')
+    .replace(/\\u0026/gi, '&')
+    .replace(/\\\//g, '/');
+  if (url.startsWith('//')) url = 'https:' + url;
+  if (!/^https:\/\/[^/\s]+\//i.test(url)) return '';
+  if (/default-user|\/a\/default/i.test(url)) return '';
+  // Request crisp square avatar when Google includes a size suffix
+  if (/=s\d+(-[a-z]+)?$/i.test(url)) {
+    url = url.replace(/=s\d+(-[a-z]+)?$/i, '=s128-c');
+  }
+  return url;
+}
+
+export function parseListAccountsPayload(text) {
+  if (!text || typeof text !== 'string') return [];
+  const cleaned = text.replace(/^\)\]\}'\s*/, '').trim();
+  if (!cleaned) return [];
+  let data;
+  try {
+    data = JSON.parse(cleaned);
+  } catch {
+    return [];
+  }
+  const rows = [];
+  const walk = (node) => {
+    if (!Array.isArray(node)) return;
+    const emailIdx = node.findIndex((v) => typeof v === 'string' && EMAIL.test(v));
+    if (emailIdx >= 0) {
+      const email = (node[emailIdx].match(EMAIL) || [])[0];
+      if (email) {
+        const nameCandidate = emailIdx >= 1 && typeof node[emailIdx - 1] === 'string' && !EMAIL.test(node[emailIdx - 1])
+          ? node[emailIdx - 1].trim()
+          : '';
+        const avatarCandidate = node.find((v, idx) => idx > emailIdx && typeof v === 'string' && /googleusercontent\.com|ggpht\.com/i.test(v))
+          || node.find((v) => typeof v === 'string' && /googleusercontent\.com|ggpht\.com/i.test(v))
+          || '';
+        const validFlag = node[1];
+        rows.push({
+          email,
+          name: nameCandidate,
+          avatar: normalizeGoogleAvatar(avatarCandidate),
+          valid: validFlag !== 0 && validFlag !== false,
+        });
+        return;
+      }
+    }
+    for (const child of node) walk(child);
+  };
+  walk(data);
+  const byEmail = new Map();
+  for (const r of rows) {
+    const key = r.email.toLowerCase();
+    const prev = byEmail.get(key);
+    if (!prev || (!prev.avatar && r.avatar) || (!prev.name && r.name)) {
+      byEmail.set(key, {
+        email: r.email,
+        name: r.name || prev?.name || '',
+        avatar: r.avatar || prev?.avatar || '',
+        valid: r.valid,
+      });
+    }
+  }
+  return [...byEmail.values()];
+}
+
+async function fetchListAccounts() {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 7000);
+  try {
+    let res = await fetch('https://accounts.google.com/ListAccounts?json=standard&source=ogb&md=1&mo=1&mn=1&hl=en', {
+      method: 'POST',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'source=ogb&md=1&mo=1&mn=1',
+      signal: ctrl.signal,
+    }).catch(() => null);
+    if (!res || !res.ok) {
+      res = await fetch('https://accounts.google.com/ListAccounts?gpsia=1&source=ogb&md=1&mo=1&mn=1&hl=en', {
+        credentials: 'include',
+        cache: 'no-store',
+        signal: ctrl.signal,
+      }).catch(() => null);
+    }
+    if (!res || !res.ok) return [];
+    const text = await res.text();
+    return parseListAccountsPayload(text);
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+async function fetchSlotProfileFallback(u) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 4500);
+  try {
+    const res = await fetch(`https://ogs.google.com/u/${u}/widget/account?origin=https%3A%2F%2Fwww.google.com`, {
+      credentials: 'include',
+      cache: 'no-store',
+      signal: ctrl.signal,
+    });
+    if (!res.ok) return {};
+    const html = await res.text();
+    const imgMatch = html.match(/https?:\\?\/\\?\/lh\d+\.googleusercontent\.com[^"'\s<\\)]+|\/\/lh\d+\.googleusercontent\.com[^"'\s<\\)]+/i);
+    return {
+      avatar: imgMatch ? normalizeGoogleAvatar(imgMatch[0]) : '',
+    };
+  } catch {
+    return {};
+  } finally {
+    clearTimeout(t);
+  }
+}
+
 async function readSlot(u) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 8000);
@@ -30,18 +147,51 @@ async function readSlot(u) {
   }
 }
 
-/** [{ index, email }] in /u/N order. Throws when Gmail can't be reached at all. */
+/** [{ index, email, name, avatar }] in /u/N order. Throws when Gmail/Google can't be reached at all. */
 export async function fetchGoogleAccounts() {
   if (typeof chrome === 'undefined' || !chrome.runtime?.id) return [];
-  const list = [];
+  const metaPromise = fetchListAccounts().catch(() => []);
+  const slots = [];
   for (let u = 0; u < MAX; u++) {
     const acc = await readSlot(u);
     // a number past the last account isn't signed in (or Gmail sends it back to /u/0)
-    if (!acc || list.some((a) => a.email.toLowerCase() === acc.email.toLowerCase())) break;
-    list.push(acc);
+    if (!acc || slots.some((a) => a.email.toLowerCase() === acc.email.toLowerCase())) break;
+    slots.push(acc);
   }
-  await store.set({ [CACHE]: list });
-  return list;
+  const metaList = await metaPromise;
+  const metaByEmail = new Map(metaList.map((m) => [m.email.toLowerCase(), m]));
+
+  const merged = [];
+  for (const acc of slots) {
+    const meta = metaByEmail.get(acc.email.toLowerCase());
+    let name = meta?.name || '';
+    let avatar = meta?.avatar || '';
+    if (!avatar) {
+      const fb = await fetchSlotProfileFallback(acc.index);
+      avatar = fb.avatar || '';
+    }
+    merged.push({
+      index: acc.index,
+      email: acc.email,
+      name,
+      avatar,
+    });
+  }
+
+  // Append active Google accounts from ListAccounts that didn't appear via Gmail Atom feeds
+  for (const m of metaList) {
+    if (m.valid === false) continue;
+    if (merged.some((a) => a.email.toLowerCase() === m.email.toLowerCase())) continue;
+    merged.push({
+      index: merged.length,
+      email: m.email,
+      name: m.name || '',
+      avatar: m.avatar || '',
+    });
+  }
+
+  await store.set({ [CACHE]: merged });
+  return merged;
 }
 
 /** The last list straight away (fresh: false), or a fresh one, falling back to the last. */

@@ -33,8 +33,9 @@
   <header class="topbar">
     <nav class="profiles" id="profiles" aria-label="Mode"></nav>
     <div class="topbar-right">
-      <button class="round-btn" id="clockBtn" title="Show clock" aria-label="Show clock" aria-pressed="true">
-        <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.6V12l3.1 1.9"/></g></svg>
+      <button class="round-btn notif-btn" id="notifBtn" title="Notifications" aria-label="Notifications" aria-haspopup="dialog" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M6.8 9.8a5.2 5.2 0 0 1 10.4 0c0 4.6 1.8 6.1 1.8 6.1H5s1.8-1.5 1.8-6.1Z"/><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M10 19a2 2 0 0 0 4 0"/></svg>
+        <span class="notif-dot" id="notifDot" hidden aria-hidden="true"></span>
       </button>
       <button class="round-btn" id="widgetsBtn" title="Show widgets" aria-label="Show widgets" aria-pressed="true">
         <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></g></svg>
@@ -48,6 +49,7 @@
       <button class="round-btn acc-btn" id="accountBtn" title="Account Switcher" aria-label="Switch account" aria-haspopup="dialog" aria-expanded="false"></button>
     </div>
   </header>
+  <div class="ep-pop notif-pop" id="notifPop" role="dialog" aria-label="Notifications" hidden></div>
   <div class="ep-pop myapps-pop" id="myAppsPop" role="dialog" aria-label="My Apps" hidden></div>
   <div class="ep-pop account-pop" id="accountPop" role="dialog" aria-label="Account Switcher" hidden></div>
 

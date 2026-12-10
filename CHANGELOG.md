@@ -2,6 +2,14 @@
 
 Plain-language release highlights shown automatically on GitHub Releases.
 
+## v1.1.0
+
+- **Real Google Profile Photos**: The top-right Account Switcher now loads your real Google profile pictures and full account names for each signed-in account.
+- **Live Recent Google Searches**: Recent Searches above the Google bar now show actual recent Google searches from Chrome and Microsoft Edge, instead of fixed sample terms.
+- **Notifications with Red Dot**: Replaced the top-right clock toggle with a Notifications bell that shows a clean red dot (no numbers) for missed Chrome or Edge notifications and signed-in Google alerts.
+- **Notification Controls in Settings**: Turn the Notifications button, browser alert capture, Google alerts, Windows popup banners, or message privacy on or off anytime inside Settings.
+- **Full Data Safety Across Updates**: Updating keeps all your saved apps, modes, widgets, notes, wallpapers, and preferences intact on your computer.
+
 ## v1.0.1
 
 - **Bigger Browser Tab Icon**: Made the MyTabs icon bigger and clearer in browser tabs so you can spot your New Tab easily next to other tabs.
