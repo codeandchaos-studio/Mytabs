@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.png" width="320" alt="MyTabs: tabs refined">
+  <img src="assets/logowhite.png" width="320" alt="MyTabs: tabs refined">
 </p>
 
 <h3 align="center">CODE &amp; CHAOS &middot; <code>we build stuff.</code></h3>
