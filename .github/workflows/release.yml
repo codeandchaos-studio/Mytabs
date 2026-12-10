@@ -60,6 +60,7 @@ jobs:
           draft: false
           prerelease: false
           generate_release_notes: false
+          fail_on_unmatched_files: true
           body: |
             ## MyTabs ${{ steps.meta.outputs.tag }} (tabs refined)
 
@@ -71,17 +72,17 @@ jobs:
 
             ### Quick Install (1 Minute)
             1. Download `MyTabs-Chrome-v${{ steps.meta.outputs.version }}.zip` and unzip it into a permanent folder.
-            2. Open `chrome://extensions` (or `edge://extensions`) and turn **Developer mode** ON.
+            2. Open `chrome://extensions` and turn **Developer mode** ON.
             3. Click **Load unpacked** and select the extracted `MyTabs` folder.
 
             ### Updating an Existing Unpacked Install
             Click **Update now** on the bottom-right update notice inside your New Tab page, or open **Settings > About > Check now**.
 
             ### Checksums
-            Verify package integrity with `SHA256SUMS.txt` attached below.
+            Verify package integrity with `MyTabs-Chrome-SHA256SUMS.txt` and `MyTabs-Edge-SHA256SUMS.txt` attached below.
           files: |
             release/Chrome/MyTabs-Chrome-v${{ steps.meta.outputs.version }}.zip
             release/Chrome/MyTabs.zip
-            release/Chrome/SHA256SUMS.txt
+            release/Chrome/MyTabs-Chrome-SHA256SUMS.txt
             release/Edge/MyTabs-Edge-v${{ steps.meta.outputs.version }}.zip
-            release/Edge/SHA256SUMS.txt
+            release/Edge/MyTabs-Edge-SHA256SUMS.txt

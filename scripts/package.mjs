@@ -125,12 +125,12 @@ function buildZip(entries) {
   return Buffer.concat([...localParts, cdBuf, eocd]);
 }
 
-function writeChecksums(dir, fileNames) {
+function writeChecksums(dir, outName, fileNames) {
   const lines = fileNames.map((name) => {
     const hash = crypto.createHash('sha256').update(fs.readFileSync(path.join(dir, name))).digest('hex');
     return `${hash}  ${name}`;
   });
-  fs.writeFileSync(path.join(dir, 'SHA256SUMS.txt'), lines.join('\n') + '\n', 'utf8');
+  fs.writeFileSync(path.join(dir, outName), lines.join('\n') + '\n', 'utf8');
 }
 
 const files = INCLUDE_TOP.flatMap((p) => collectFiles(p));
@@ -151,7 +151,7 @@ const chromeVersioned = `MyTabs-Chrome-v${version}.zip`;
 const chromeCanonical = 'MyTabs.zip';
 fs.writeFileSync(path.join(chromeDir, chromeVersioned), chromeZipBuf);
 fs.writeFileSync(path.join(chromeDir, chromeCanonical), chromeZipBuf);
-writeChecksums(chromeDir, [chromeVersioned, chromeCanonical]);
+writeChecksums(chromeDir, 'MyTabs-Chrome-SHA256SUMS.txt', [chromeVersioned, chromeCanonical]);
 
 // 2. Microsoft Edge Add-ons Store Release (release/Edge/)
 // Flat ZIP root (manifest.json at root) with self-updater disabled for Edge Store compliance.
@@ -181,7 +181,7 @@ for (const f of files) {
 const edgeZipBuf = buildZip(edgeEntries);
 const edgeVersioned = `MyTabs-Edge-v${version}.zip`;
 fs.writeFileSync(path.join(edgeDir, edgeVersioned), edgeZipBuf);
-writeChecksums(edgeDir, [edgeVersioned]);
+writeChecksums(edgeDir, 'MyTabs-Edge-SHA256SUMS.txt', [edgeVersioned]);
 
 console.log(`[Chrome] ${files.length} files -> release/Chrome/${chromeVersioned} (${(chromeZipBuf.length / (1024 * 1024)).toFixed(2)} MB) + release/Chrome/MyTabs/`);
 console.log(`[Edge]   ${edgeEntries.length} files -> release/Edge/${edgeVersioned} (${(edgeZipBuf.length / (1024 * 1024)).toFixed(2)} MB)`);
