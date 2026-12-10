@@ -1738,19 +1738,9 @@ const SETTINGS = [
         onChange: () => notificationsUI?.refresh(),
       },
       {
-        type: 'buttons', label: 'Notifications check',
+        type: 'buttons', label: 'Saved notifications',
+        hint: 'Remove all stored browser and Google alerts from this browser',
         buttons: [
-          {
-            label: 'Send test alert',
-            onClick: async (btn) => {
-              if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
-                await chrome.runtime.sendMessage({ type: 'mytabs:testNotif' }).catch(() => {});
-              }
-              notificationsUI?.refresh();
-              btn.textContent = 'Sent';
-              setTimeout(() => { btn.textContent = 'Send test alert'; }, 1400);
-            },
-          },
           {
             label: 'Clear all',
             kind: 'danger-ghost',
@@ -1787,12 +1777,12 @@ const SETTINGS = [
     id: 'about',
     title: 'About',
     icon: ICON.about,
-    summary: () => `MyTabs ${appVersion || '1.0.0'} · tabs refined${updateFound ? ` · ${updateFound.version} is out` : ''}`,
+    summary: () => `MyTabs ${appVersion || '1.1.0'} · tabs refined${updateFound ? ` · ${updateFound.version} is out` : ''}`,
     items: [
       {
         type: 'custom',
         render: (el) => {
-          el.innerHTML = `<div class="about-brand"><img class="about-ico" src="assets/icon48.png" alt="MyTabs"><div class="about-brand-text"><span class="about-brand-name">MyTabs</span><span class="about-brand-tag">tabs refined</span></div><span class="about-ver-pill">v${appVersion || '1.0.0'}</span></div>`;
+          el.innerHTML = `<div class="about-brand"><img class="about-ico" src="assets/icon48.png" alt="MyTabs"><div class="about-brand-text"><span class="about-brand-name">MyTabs</span><span class="about-brand-tag">tabs refined</span></div><span class="about-ver-pill">v${appVersion || '1.1.0'}</span></div>`;
         },
       },
       {
@@ -1823,13 +1813,6 @@ const SETTINGS = [
         hint: 'Managed automatically by Microsoft Edge Add-ons',
         buttons: [
           { label: 'What’s new', onClick: () => window.open(`https://github.com/${REPO}/releases`, '_blank', 'noopener') },
-        ],
-      },
-      {
-        type: 'buttons', label: 'Update notice', hint: 'Preview the bottom-right update card',
-        when: () => !STORE_BUILD,
-        buttons: [
-          { label: 'Preview update card', onClick: () => showUpdate({ previewDemo: true }) },
         ],
       },
     ],
@@ -2902,11 +2885,9 @@ const X_ICON = '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="tru
 const NOTE_SUB = 'Download the update zip, extract it over your MyTabs folder, then click Reload on the extensions page. Your apps, notes and wallpapers stay.';
 
 /** The update card: MyTabs's icon, the version change, Download and What's new links. */
-async function showUpdate({ again = false, previewDemo = false } = {}) {
-  if (!previewDemo && state.settings.updateCheck === false) return;
-  const rel = previewDemo
-    ? { version: '1.2.0', title: 'MyTabs 1.2.0', notes: `https://github.com/${REPO}/releases`, download: `https://github.com/${REPO}/releases/latest/download/MyTabs.zip`, previewDemo: true }
-    : (again ? updateFound : await checkForUpdate().catch(() => null));
+async function showUpdate({ again = false } = {}) {
+  if (state.settings.updateCheck === false) return;
+  const rel = again ? updateFound : await checkForUpdate().catch(() => null);
   if (!rel) return;
   updateFound = rel;
   $('#updNote')?.remove();
@@ -2923,11 +2904,11 @@ async function showUpdate({ again = false, previewDemo = false } = {}) {
     <p class="upd-sub"></p>
     <div class="upd-btns"><a class="upd-btn primary wide" target="_blank" rel="noopener" data-k="dl">Download</a><a class="upd-btn" target="_blank" rel="noopener" data-k="notes">What’s new</a></div>`;
   el.querySelector('.upd-title').textContent = `MyTabs ${rel.version}`;
-  el.querySelector('.upd-ver').textContent = `You have ${appVersion || '1.0.0'}`;
+  el.querySelector('.upd-ver').textContent = `You have ${appVersion || '1.1.0'}`;
   el.querySelector('.upd-sub').textContent = NOTE_SUB;
   el.querySelector('[data-k="notes"]').href = rel.notes;
   el.querySelector('[data-k="dl"]').href = rel.download;
-  el.querySelector('.upd-x').addEventListener('click', () => { if (!rel.previewDemo) dismissUpdate(rel.version); hideUpdate(); });
+  el.querySelector('.upd-x').addEventListener('click', () => { dismissUpdate(rel.version); hideUpdate(); });
   document.body.append(el);
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')));
 }

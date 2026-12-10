@@ -87,6 +87,15 @@ test('v1.1.0 replaces clock toggle with Notifications and upgrades manifest clea
   assert.ok(html.includes('id="notifDot"'));
 });
 
+test('production UI omits preview, test-alert, and sample account buttons', () => {
+  const appJs = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
+  const topbarJs = fs.readFileSync(path.join(ROOT, 'js', 'enterprise-topbar.js'), 'utf8');
+  const bgJs = fs.readFileSync(path.join(ROOT, 'js', 'background.js'), 'utf8');
+  assert.equal(/Preview update card|previewDemo|Send test alert/i.test(appJs), false);
+  assert.equal(/DEMO_ACCOUNTS|Preview sample/i.test(topbarJs), false);
+  assert.equal(/testNotif/i.test(bgJs), false);
+});
+
 test('packages exclude updater.js and unzip.js across Chrome and Edge releases', () => {
   assert.equal(fs.existsSync(path.join(ROOT, 'js', 'updater.js')), false);
   assert.equal(fs.existsSync(path.join(ROOT, 'js', 'unzip.js')), false);

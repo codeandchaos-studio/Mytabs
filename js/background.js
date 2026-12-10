@@ -266,28 +266,6 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.id) {
       pollGoogleNotifications().then((count) => sendResponse({ ok: true, count })).catch(() => sendResponse({ ok: false, count: 0 }));
       return true;
     }
-    if (msg.type === 'mytabs:testNotif') {
-      const browser = detectBrowser();
-      const item = {
-        id: `test:${Date.now()}`,
-        kind: 'browser',
-        source: browser,
-        browser,
-        title: 'MyTabs Notifications Active',
-        body: `Your missed ${browser} and Google alerts appear here with a red dot.`,
-        url: '',
-        icon: 'assets/icon48.png',
-        time: Date.now(),
-        unread: true,
-      };
-      appendNotifications([item])
-        .then(() => {
-          showWindowsNotification(item);
-          sendResponse({ ok: true });
-        })
-        .catch(() => sendResponse({ ok: false }));
-      return true;
-    }
     return false;
   });
 

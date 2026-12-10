@@ -3179,11 +3179,10 @@ a.ma-tile:hover { background: rgba(255,255,255,.12); border-color: rgba(255,255,
 .ac-hero-name { font: 650 15px/1.25 Inter, system-ui, sans-serif; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ac-hero-email { font: 400 12.5px/1.3 Inter, system-ui, sans-serif; color: rgba(255,255,255,.68); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ac-hero-badges { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
-.ac-slot, .ac-demo {
+.ac-slot {
   font: 600 10.5px/1 Inter, system-ui, sans-serif; padding: 4px 7px; border-radius: 7px;
   background: rgba(255,255,255,.1); color: rgba(255,255,255,.82);
 }
-.ac-demo { background: rgba(143,180,255,.18); color: #a8c7fa; }
 
 .ac-quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-bottom: 14px; }
 .ac-qbtn {

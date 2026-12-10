@@ -35,12 +35,6 @@ const DEFAULT_ENABLED_IDS = [
   'maps', 'youtube', 'photos', 'keep',
 ];
 
-const DEMO_ACCOUNTS = [
-  { index: 0, email: 'dharshan.workspace@gmail.com', name: 'Dharshan V', demo: true },
-  { index: 1, email: 'engineering@codeandchaos.org', name: 'Studio Ops', demo: true },
-  { index: 2, email: 'personal.tabs@gmail.com', name: 'Personal', demo: true },
-];
-
 const ICONS = {
   google: '<svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.61 20.08H42V20H24v8h11.3A12 12 0 1 1 24 12c3.06 0 5.84 1.15 7.96 3.04l5.66-5.66A20 20 0 1 0 44 24c0-1.34-.14-2.65-.39-3.92z"/><path fill="#FF3D00" d="M6.31 14.69l6.57 4.82A12 12 0 0 1 24 12c3.06 0 5.84 1.15 7.96 3.04l5.66-5.66A19.9 19.9 0 0 0 24 4C16.32 4 9.66 8.34 6.31 14.69z"/><path fill="#4CAF50" d="M24 44c5.17 0 9.86-1.98 13.41-5.19l-6.19-5.24A12 12 0 0 1 12.72 28.05l-6.52 5.03A19.96 19.96 0 0 0 24 44z"/><path fill="#1976D2" d="M43.61 20.08H42V20H24v8h11.3a12.04 12.04 0 0 1-4.09 5.57l6.19 5.24C40.97 35.4 44 30.2 44 24c0-1.34-.14-2.65-.39-3.92z"/></svg>',
   gmail: '<svg viewBox="0 0 48 36"><path fill="#4285f4" d="M3.3 36h7.6V17.5L0 9.4v23.3C0 34.5 1.5 36 3.3 36z"/><path fill="#34a853" d="M37.1 36h7.6c1.8 0 3.3-1.5 3.3-3.3V9.4l-10.9 8.1z"/><path fill="#fbbc04" d="M37.1 3.4v14.1L48 9.4V5c0-4.1-4.6-6.4-7.9-4z"/><path fill="#ea4335" d="M10.9 17.5V3.4L24 13.2l13.1-9.8v14.1L24 27.3z"/><path fill="#c5221f" d="M0 5v4.4l10.9 8.1V3.4L7.9 1C4.6-1.4 0 .9 0 5z"/></svg>',
@@ -106,7 +100,6 @@ export function initEnterpriseTopbar({ getSettings, save, onVisibilityChange, on
   let accState = {
     activeIndex: 0,
     accounts: [],
-    usingDemo: false,
   };
 
   async function loadMyApps() {
@@ -124,21 +117,10 @@ export function initEnterpriseTopbar({ getSettings, save, onVisibilityChange, on
   }
 
   async function loadAccounts(fresh = false) {
-    const isExt = typeof chrome !== 'undefined' && !!chrome.runtime?.id;
     const saved = (await store.get(ACC_PREF_KEY))[ACC_PREF_KEY] || {};
     if (typeof saved.activeIndex === 'number') accState.activeIndex = saved.activeIndex;
     const live = await loadGoogleAccounts({ fresh }).catch(() => []);
-    if (live.length) {
-      accState.accounts = live;
-      accState.usingDemo = false;
-    } else if (!isExt && !accState.accounts.length) {
-      // Preview fallback only when opened outside Chrome as a plain HTML page
-      accState.accounts = DEMO_ACCOUNTS;
-      accState.usingDemo = true;
-    } else if (isExt) {
-      accState.accounts = [];
-      accState.usingDemo = false;
-    }
+    accState.accounts = live.length ? live : [];
     if (!accState.accounts.some((a) => a.index === accState.activeIndex)) {
       accState.activeIndex = accState.accounts[0]?.index ?? 0;
     }
@@ -373,7 +355,6 @@ export function initEnterpriseTopbar({ getSettings, save, onVisibilityChange, on
           <div class="ac-hero-email"></div>
           <div class="ac-hero-badges">
             <span class="ac-slot">Session /u/${u}</span>
-            ${accState.usingDemo ? '<span class="ac-demo">Preview sample</span>' : ''}
           </div>
         </div>
       </div>
