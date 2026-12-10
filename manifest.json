@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "MyTabs",
   "version": "1.0.0",
-  "description": "MyTabs: tabs refined. A calm, enterprise-grade new tab with an app dock, customizable My Apps launcher, account switcher, widgets, and 3D wallpapers.",
+  "description": "MyTabs: tabs refined. Calm new tab with app dock, My Apps, Account Switcher, widgets, and 3D wallpapers.",
   "chrome_url_overrides": {
     "newtab": "newtab.html"
   },

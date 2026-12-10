@@ -13,6 +13,10 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
 
 if (manifest.manifest_version !== 3) errors.push('manifest_version must be 3');
 if (manifest.name !== 'MyTabs') errors.push(`manifest.name must be "MyTabs", got "${manifest.name}"`);
+if (manifest.name.length > 45) errors.push(`manifest.name exceeds 45 chars (${manifest.name.length})`);
+if (!manifest.description || manifest.description.length > 132) {
+  errors.push(`manifest.description must be 1..132 chars, got ${manifest.description?.length || 0}`);
+}
 if (manifest.version !== pkg.version) errors.push(`Version mismatch: manifest=${manifest.version} package.json=${pkg.version}`);
 if (!Array.isArray(manifest.permissions) || !manifest.permissions.includes('identity')) {
   errors.push('manifest.permissions must include "identity"');
