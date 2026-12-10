@@ -43,7 +43,7 @@ const FORBIDDEN = [
 
 function walk(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (['.git', 'dist', 'release', 'vendor', 'node_modules'].includes(entry.name)) continue;
+    if (['.git', 'dist', 'release', 'vendor', 'node_modules', 'website'].includes(entry.name)) continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       walk(full);

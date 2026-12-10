@@ -21,6 +21,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -49,6 +51,9 @@ jobs:
       - name: Build release/Chrome and release/Edge packages
         run: npm run package
 
+      - name: Generate plain-language release highlights
+        run: node scripts/release-notes.mjs "${{ steps.meta.outputs.tag }}" release/RELEASE_NOTES.md
+
       - name: Run verification tests against built packages
         run: npm test
 
@@ -61,25 +66,7 @@ jobs:
           prerelease: false
           generate_release_notes: false
           fail_on_unmatched_files: true
-          body: |
-            ## MyTabs ${{ steps.meta.outputs.tag }} (tabs refined)
-
-            Built by **CODE & CHAOS** (`we build stuff.`). Local-first, zero tracking, zero subscriptions, free for lifetime.
-
-            ### Downloads
-            - **Chrome / Brave / Arc / Vivaldi (Manual Load Unpacked)**: `MyTabs-Chrome-v${{ steps.meta.outputs.version }}.zip` (or `MyTabs.zip`)
-            - **Microsoft Edge Add-ons Package**: `MyTabs-Edge-v${{ steps.meta.outputs.version }}.zip`
-
-            ### Quick Install (1 Minute)
-            1. Download `MyTabs-Chrome-v${{ steps.meta.outputs.version }}.zip` and unzip it into a permanent folder.
-            2. Open `chrome://extensions` and turn **Developer mode** ON.
-            3. Click **Load unpacked** and select the extracted `MyTabs` folder.
-
-            ### Updating an Existing Unpacked Install
-            Click **Update now** on the bottom-right update notice inside your New Tab page, or open **Settings > About > Check now**.
-
-            ### Checksums
-            Verify package integrity with `MyTabs-Chrome-SHA256SUMS.txt` and `MyTabs-Edge-SHA256SUMS.txt` attached below.
+          body_path: release/RELEASE_NOTES.md
           files: |
             release/Chrome/MyTabs-Chrome-v${{ steps.meta.outputs.version }}.zip
             release/Chrome/MyTabs.zip
