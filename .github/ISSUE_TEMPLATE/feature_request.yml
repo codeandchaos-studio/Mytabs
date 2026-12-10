@@ -1,0 +1,23 @@
+name: Feature Request
+description: Propose an improvement or capability for MyTabs
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        MyTabs is local-first, offline-capable, and free of tracking or external accounts. Share your proposal below.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or friction
+      description: What workflow or pain point does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe how this should behave in Hang Out mode, Work mode, or Settings.
+    validations:
+      required: true

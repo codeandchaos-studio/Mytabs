@@ -1,0 +1,46 @@
+name: Bug Report
+description: Report a defect, layout issue, or regression in MyTabs
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting an issue in **MyTabs**. Please include browser details and reproduction steps so the team can verify and resolve it quickly.
+  - type: input
+    id: version
+    attributes:
+      label: MyTabs Version
+      description: Found in Settings > About or chrome://extensions
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser & OS
+      placeholder: "Chrome 131 on Windows 11"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      value: |
+        1. Open a new tab in ...
+        2. Click ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console Errors or Screenshots (if applicable)
+      description: Open DevTools (F12 > Console) on the new tab page and paste any error output.

@@ -1,0 +1,87 @@
+name: Release MyTabs
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Semantic release tag (e.g. v1.0.0)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build Chrome & Edge Release Packages
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Resolve release metadata
+        id: meta
+        shell: pwsh
+        run: |
+          $manifest = Get-Content -Raw "manifest.json" | ConvertFrom-Json
+          $version = $manifest.version
+          $tag = if ("${{ github.event_name }}" -eq "workflow_dispatch" -and "${{ inputs.tag }}" -ne "") {
+            "${{ inputs.tag }}"
+          } elseif ("${{ github.ref_type }}" -eq "tag") {
+            "${{ github.ref_name }}"
+          } else {
+            "v$version"
+          }
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Run integrity checks
+        run: npm run check
+
+      - name: Build release/Chrome and release/Edge packages
+        run: npm run package
+
+      - name: Run verification tests against built packages
+        run: npm test
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: MyTabs ${{ steps.meta.outputs.tag }}
+          draft: false
+          prerelease: false
+          generate_release_notes: false
+          body: |
+            ## MyTabs ${{ steps.meta.outputs.tag }} (tabs refined)
+
+            Built by **CODE & CHAOS** (`we build stuff.`). Local-first, zero tracking, zero subscriptions, free for lifetime.
+
+            ### Downloads
+            - **Chrome / Brave / Arc / Vivaldi (Manual Load Unpacked)**: `MyTabs-Chrome-v${{ steps.meta.outputs.version }}.zip` (or `MyTabs.zip`)
+            - **Microsoft Edge Add-ons Package**: `MyTabs-Edge-v${{ steps.meta.outputs.version }}.zip`
+
+            ### Quick Install (1 Minute)
+            1. Download `MyTabs-Chrome-v${{ steps.meta.outputs.version }}.zip` and unzip it into a permanent folder.
+            2. Open `chrome://extensions` (or `edge://extensions`) and turn **Developer mode** ON.
+            3. Click **Load unpacked** and select the extracted `MyTabs` folder.
+
+            ### Updating an Existing Unpacked Install
+            Click **Update now** on the bottom-right update notice inside your New Tab page, or open **Settings > About > Check now**.
+
+            ### Checksums
+            Verify package integrity with `SHA256SUMS.txt` attached below.
+          files: |
+            release/Chrome/MyTabs-Chrome-v${{ steps.meta.outputs.version }}.zip
+            release/Chrome/MyTabs.zip
+            release/Chrome/SHA256SUMS.txt
+            release/Edge/MyTabs-Edge-v${{ steps.meta.outputs.version }}.zip
+            release/Edge/SHA256SUMS.txt

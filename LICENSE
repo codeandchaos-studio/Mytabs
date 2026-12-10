@@ -1,0 +1,30 @@
+CODE & CHAOS Source-Available View-Only License
+Copyright (c) 2026 CODE & CHAOS (https://codeandchaos.dpdns.org/)
+All Rights Reserved.
+
+1. VIEW-ONLY GRANT
+This repository and its source code are published strictly on a view-only basis
+for architectural inspection, security verification, and audit purposes.
+Compiled release packages distributed through official CODE & CHAOS channels
+are free for lifetime personal and internal use with zero subscriptions, zero
+ads, and zero tracking.
+
+2. RESTRICTIONS
+Except where expressly permitted in writing by CODE & CHAOS, you may not:
+  a. Copy, clone, fork, scrape, or redistribute the source code or assets, in
+     whole or in part.
+  b. Modify, adapt, translate, re-license, or create derivative works from
+     this repository or its compiled archives.
+  c. Commercialize, sell, rent, lease, sublicense, or host this software as
+     a commercial service.
+  d. Reverse-engineer, decompile, or strip studio attribution and security
+     protections from official releases.
+
+3. RESERVATION OF RIGHTS
+All intellectual property, trademarks, branding assets, repository ownership,
+push access, and distribution rights remain exclusively with CODE & CHAOS.
+
+4. NO WARRANTY
+THIS SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT.
