@@ -1805,6 +1805,7 @@ const SETTINGS = [
             settingsUI.refresh();
           } },
           { label: 'Releases', onClick: () => window.open(`https://github.com/${REPO}/releases`, '_blank', 'noopener') },
+          { label: 'Website', onClick: () => window.open('https://mytabs.codeandchaos.dpdns.org/', '_blank', 'noopener') },
         ],
       },
       {
@@ -1813,6 +1814,7 @@ const SETTINGS = [
         hint: 'Managed automatically by Microsoft Edge Add-ons',
         buttons: [
           { label: 'What’s new', onClick: () => window.open(`https://github.com/${REPO}/releases`, '_blank', 'noopener') },
+          { label: 'Website', onClick: () => window.open('https://mytabs.codeandchaos.dpdns.org/', '_blank', 'noopener') },
         ],
       },
     ],

@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: MyTabs Official Website
+    url: https://mytabs.codeandchaos.dpdns.org/
+    about: Official MyTabs portal, product overview, and release downloads
   - name: CODE & CHAOS Studio Portal
     url: https://codeandchaos.dpdns.org/
     about: Official studio portal for CODE & CHAOS releases and support

@@ -5,6 +5,9 @@
 <h3 align="center">CODE &amp; CHAOS &middot; <code>we build stuff.</code></h3>
 
 <p align="center">
+  <a href="https://mytabs.codeandchaos.dpdns.org/">
+    <img src="https://img.shields.io/badge/Website-mytabs.codeandchaos.dpdns.org-C84435?style=flat-square&labelColor=272321" alt="MyTabs Website">
+  </a>
   <a href="https://github.com/codeandchaos-studio/Mytabs/releases/latest">
     <img src="https://img.shields.io/github/v/release/codeandchaos-studio/Mytabs?style=flat-square&label=release&color=C84435&labelColor=272321" alt="Latest Release">
   </a>
@@ -20,6 +23,7 @@
 ```text
 +-----------------------------------------------------------------------------+
 |  STUDIO     : CODE & CHAOS (https://codeandchaos.dpdns.org/)                |
+|  WEBSITE    : https://mytabs.codeandchaos.dpdns.org/                        |
 |  PRODUCT    : MyTabs (tabs refined)                                         |
 |  PLATFORMS  : Google Chrome & Microsoft Edge (plus Brave, Arc, Opera)       |
 |  STORAGE    : 100% Local on Your Computer (Zero Cloud, Zero Tracking)       |

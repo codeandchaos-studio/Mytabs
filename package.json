@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "description": "MyTabs: tabs refined. Local-first new tab extension by CODE & CHAOS.",
+  "homepage": "https://mytabs.codeandchaos.dpdns.org/",
   "scripts": {
     "check": "node scripts/check.mjs",
     "test": "node --test tests/*.test.mjs",

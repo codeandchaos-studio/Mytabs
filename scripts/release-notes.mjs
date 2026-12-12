@@ -58,7 +58,8 @@ export function buildReleaseBody({ tag, version, changelogText, fallbackBullets 
 
   return `## MyTabs ${tag} (tabs refined)
 
-Built by **CODE & CHAOS** (\`we build stuff.\`). 100% free forever, private on your computer, with zero ads and zero tracking.
+Built by **CODE & CHAOS** (\`we build stuff.\`). Official portal: https://mytabs.codeandchaos.dpdns.org/
+100% free forever, private on your computer, with zero ads and zero tracking.
 
 ### What's New & Key Features
 ${highlightsBlock}
