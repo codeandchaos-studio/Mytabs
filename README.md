@@ -152,20 +152,11 @@ Mytabs/
 
 ---
 
-## Build From Source
+## Source-Available View-Only License
 
-Requires **Node.js 22+** (zero external npm dependencies):
+This repository and its source code are published strictly on a **read-only, view-only** basis for architectural inspection and security verification. Copying, cloning, forking, scraping, building derivative packages, or redistributing any part of the source code or assets is prohibited without written permission from **CODE & CHAOS**.
 
-```bash
-# Verify manifest, assets, and studio rules
-npm run check
-
-# Build release/Chrome and release/Edge packages
-npm run package
-
-# Run unit tests (including archive verification)
-npm test
-```
+Official verified builds for **MyTabs** are distributed exclusively through [GitHub Releases](https://github.com/codeandchaos-studio/Mytabs/releases), [mytabs.codeandchaos.dpdns.org](https://mytabs.codeandchaos.dpdns.org/), and **Microsoft Edge Add-ons**. See [LICENSE](LICENSE) for full terms.
 
 > [!WARNING]
-> **CODE & CHAOS Source-Available View-Only License**: All rights reserved. Source code is published strictly on a view-only basis for inspection and security audit. Unauthorized cloning, redistribution, commercialization, or derivative redistribution is prohibited. See [LICENSE](LICENSE) for full terms.
+> **CODE & CHAOS Source-Available View-Only License**: All rights reserved. Do not clone, repackage, re-license, or redistribute source code or release binaries outside official CODE & CHAOS channels.
