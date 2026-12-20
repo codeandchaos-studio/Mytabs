@@ -2,6 +2,10 @@
 
 Plain-language release highlights shown automatically on GitHub Releases.
 
+## v1.2.1
+
+- **No More Sign-In Popups**: Removed Gmail Atom background polling that caused Chrome and Microsoft Edge to show repeated `https://mail.google.com` username and password sign-in prompts. Google accounts now sync silently through Google's native account session endpoint (`ListAccounts`) with zero login dialogs.
+
 ## v1.2.0
 
 - **Dedicated Edge Edition & Chrome Edition**: Built two tailored editions: Chrome Edition keeps Google Workspace apps, Google search, and sculpted 3D glass; Edge Edition features Microsoft Fluent styling, Bing search (with quick switch to Google), Microsoft 365 launcher apps (Outlook, OneDrive, Word, Excel, PowerPoint, Teams, OneNote, To Do), and a top-left Weather badge.

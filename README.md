@@ -61,7 +61,7 @@ Pick your browser below and follow the **4 simple steps**.
 </p>
 
 1. **Download the ZIP file**:
-   Click **[Download MyTabs.zip](https://github.com/codeandchaos-studio/Mytabs/releases/latest/download/MyTabs.zip)** (or open the [Releases page](https://github.com/codeandchaos-studio/Mytabs/releases/latest) and download `MyTabs-Chrome-v1.2.0.zip`).
+   Click **[Download MyTabs.zip](https://github.com/codeandchaos-studio/Mytabs/releases/latest/download/MyTabs.zip)** (or open the [Releases page](https://github.com/codeandchaos-studio/Mytabs/releases/latest) and download `MyTabs-Chrome-v1.2.1.zip`).
 2. **Extract (Unzip) the folder**:
    Right-click the downloaded `.zip` file and click **Extract All**. Save the `MyTabs` folder in a safe place (like `Documents\MyTabs`). **Do not delete this folder**, because Chrome runs the extension from it.
 3. **Open Chrome Extensions & turn on Developer Mode**:
@@ -147,8 +147,8 @@ Mytabs/
 ├── scripts/                      Build & verification scripts
 ├── tests/                        Node.js unit test suite
 ├── release/
-│   ├── Chrome/                   MyTabs/ unpacked Chrome Edition, MyTabs-Chrome-v1.2.0.zip, MyTabs.zip
-│   └── Edge/                     MyTabs-Edge-v1.2.0.zip (Fluent Edge Store flat ZIP)
+│   ├── Chrome/                   MyTabs/ unpacked Chrome Edition, MyTabs-Chrome-v1.2.1.zip, MyTabs.zip
+│   └── Edge/                     MyTabs-Edge-v1.2.1.zip (Fluent Edge Store flat ZIP)
 └── .github/workflows/            CI verification & automated GitHub Release workflow
 ```
 

@@ -37,6 +37,7 @@ const SECURITY_FORBIDDEN_JS = [
   { name: 'filesystem write API (createWritable)', re: /\bcreateWritable\b/ },
   { name: 'runtime self-reload (chrome.runtime.reload)', re: /\bchrome\.runtime\.reload\b/ },
   { name: 'dynamic code execution (eval/Function/document.write)', re: /(\beval\s*\(|new\s+Function\s*\(|document\.write\s*\()/ },
+  { name: 'HTTP Basic Auth feed probe (/feed/atom)', re: /\/feed\/atom\b/i },
 ];
 
 const wallpapers = ['sunset', 'summit', 'aurora', 'peaks', 'dawn', 'drift', 'emerald', 'valley', 'meadow', 'skyline'];

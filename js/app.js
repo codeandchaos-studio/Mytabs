@@ -40,8 +40,6 @@ const DEFAULT_SETTINGS = {
   clockMini: false,    // small clock in the top bar instead of the big one
   notificationsOn: true, // top-right browser Notifications center with red dot indicator
   notifWebOn: true,
-  notifGoogleOn: true,
-  notifDesktopToast: true,
   notifHidePreview: false,
   night: false,
   uiAccent: 'azure',   // glass accent theme for Settings & controls
@@ -121,7 +119,7 @@ function loadClock(st = state) {
 }
 
 // Settings that always stay the same in both modes, even with separate setups.
-const SHARED_KEYS = ['searchApps', 'searchNewTab', 'searchAnywhere', 'searchHints', 'modesOn', 'splitModes', 'showAdvanced', 'brandfetchId', 'weatherLoc', 'builtinClockTop', 'updateCheck', 'uiAccent', 'myAppsOn', 'accountSwitcherOn', 'edgeTopWeather', 'topbarAutoHide', 'notificationsOn', 'notifWebOn', 'notifGoogleOn', 'notifDesktopToast', 'notifHidePreview'];
+const SHARED_KEYS = ['searchApps', 'searchNewTab', 'searchAnywhere', 'searchHints', 'modesOn', 'splitModes', 'showAdvanced', 'brandfetchId', 'weatherLoc', 'builtinClockTop', 'updateCheck', 'uiAccent', 'myAppsOn', 'accountSwitcherOn', 'edgeTopWeather', 'topbarAutoHide', 'notificationsOn', 'notifWebOn', 'notifHidePreview'];
 
 /**
  * Bring stored state up to date and line it up with the active mode:
@@ -1746,7 +1744,7 @@ const SETTINGS = [
     id: 'notifications',
     title: 'Notifications',
     icon: ICON.notifications,
-    summary: () => (state.settings.notificationsOn === false ? 'Off' : 'Red dot indicator · browser & Google alerts'),
+    summary: () => (state.settings.notificationsOn === false ? 'Off' : 'Red dot indicator · browser notifications'),
     items: [
       {
         type: 'toggle', key: 'notificationsOn', label: 'Show Notifications button',
@@ -1754,17 +1752,8 @@ const SETTINGS = [
         onChange: () => { notificationsUI?.syncVisibility(); fitTopbar(); },
       },
       {
-        type: 'toggle', key: 'notifGoogleOn', label: 'Google account alerts',
-        hint: 'Check signed-in Google accounts for new emails and alerts',
-        onChange: () => notificationsUI?.refresh(),
-      },
-      {
         type: 'toggle', key: 'notifWebOn', label: 'Capture browser notifications',
         hint: 'Save notifications raised by open Chrome or Edge tabs so missed banners stay visible here',
-      },
-      {
-        type: 'toggle', key: 'notifDesktopToast', label: 'Show Windows banner notifications',
-        hint: 'Also show new Google alerts in your Windows notification panel',
       },
       {
         type: 'toggle', key: 'notifHidePreview', label: 'Hide message details', advanced: true,
@@ -1773,7 +1762,7 @@ const SETTINGS = [
       },
       {
         type: 'buttons', label: 'Saved notifications',
-        hint: 'Remove all stored browser and Google alerts from this browser',
+        hint: 'Remove all stored notifications from this browser',
         buttons: [
           {
             label: 'Clear all',

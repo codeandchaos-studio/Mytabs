@@ -94,7 +94,6 @@ export function initNotifications({ getSettings, onOpenPopover, onOpenSettings }
       <div class="ep-foot">
         <span class="ep-foot-note">Only ${browserLabel} notifications</span>
         <div class="nf-foot-links">
-          <button type="button" class="ep-link-btn" id="nfRefreshBtn">Refresh</button>
           <button type="button" class="ep-link-btn" id="nfSettingsBtn">Settings</button>
         </div>
       </div>
@@ -179,25 +178,10 @@ export function initNotifications({ getSettings, onOpenPopover, onOpenSettings }
     pop.querySelector('#nfClearBtn')?.addEventListener('click', () => {
       saveItems([]);
     });
-    pop.querySelector('#nfRefreshBtn')?.addEventListener('click', async (e) => {
-      const b = e.currentTarget;
-      b.disabled = true;
-      b.textContent = 'Checking...';
-      await refreshFromBrowser();
-      b.disabled = false;
-      b.textContent = 'Refresh';
-    });
     pop.querySelector('#nfSettingsBtn')?.addEventListener('click', () => {
       close();
       onOpenSettings?.('notifications');
     });
-  }
-
-  async function refreshFromBrowser() {
-    if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
-      await chrome.runtime.sendMessage({ type: 'mytabs:refreshGoogleNotifs' }).catch(() => {});
-    }
-    await load();
   }
 
   function setOpen(open) {
@@ -240,7 +224,7 @@ export function initNotifications({ getSettings, onOpenPopover, onOpenSettings }
   });
 
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && getSettings().notificationsOn !== false) refreshFromBrowser();
+    if (!document.hidden && getSettings().notificationsOn !== false) load();
   });
 
   store.onChange((changes) => {
@@ -248,7 +232,6 @@ export function initNotifications({ getSettings, onOpenPopover, onOpenSettings }
   });
 
   load();
-  refreshFromBrowser();
 
   return {
     close,

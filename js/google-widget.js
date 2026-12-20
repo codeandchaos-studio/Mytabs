@@ -1,10 +1,6 @@
-// Gmail accounts: every Gmail account signed in on this browser, in Gmail's own order (/u/0, /u/1,
-// …). Click one to open its inbox.
-//
-// Found through Gmail's inbox feed (mail.google.com/mail/u/N/feed/atom), read with the browser's
-// own Gmail sign-in: it says which email is signed in at each number. MyTabs asks /u/0, /u/1,
-// … until a number isn't signed in. No password or token is involved, and the list is kept only
-// on this computer ('gacc:list', left out of backups).
+// Google accounts: signed-in Google accounts on this browser, in /u/0, /u/1, ... order.
+// Read through Google's own ListAccounts JSON endpoint and OneGoogle account widget
+// (never probing Gmail Basic-Auth feeds, so Chrome/Edge never shows a Sign-in modal).
 import * as store from './store.js';
 import { note } from './quiet-errors.js';
 
@@ -113,13 +109,16 @@ async function fetchSlotProfileFallback(u) {
   try {
     const res = await fetch(`https://ogs.google.com/u/${u}/widget/account?origin=https%3A%2F%2Fwww.google.com`, {
       credentials: 'include',
+      redirect: 'manual',
       cache: 'no-store',
       signal: ctrl.signal,
     });
-    if (!res.ok) return {};
+    if (res.type === 'opaqueredirect' || !res.ok) return {};
     const html = await res.text();
     const imgMatch = html.match(/https?:\\?\/\\?\/lh\d+\.googleusercontent\.com[^"'\s<\\)]+|\/\/lh\d+\.googleusercontent\.com[^"'\s<\\)]+/i);
+    const emailMatch = html.match(EMAIL);
     return {
+      email: emailMatch ? emailMatch[0] : '',
       avatar: imgMatch ? normalizeGoogleAvatar(imgMatch[0]) : '',
     };
   } catch {
@@ -129,76 +128,40 @@ async function fetchSlotProfileFallback(u) {
   }
 }
 
-async function readSlot(u) {
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), 8000);
-  try {
-    // Don't follow a redirect to Google's sign-in page. That is what pops the account
-    // chooser in the Chrome menu. A signed-in inbox answers here on its own.
-    const r = await fetch(`https://mail.google.com/mail/u/${u}/feed/atom`, { credentials: 'include', redirect: 'manual', cache: 'no-store', signal: ctrl.signal });
-    if (r.type === 'opaqueredirect' || !r.ok) return null;
-    const xml = await r.text();
-    // <title>Gmail - Inbox for name@gmail.com</title>
-    const email = ((xml.match(/<title>([^<]*)<\/title>/) || [])[1]?.match(EMAIL) || xml.match(EMAIL) || [])[0];
-    if (!email) return null;
-    return { index: u, email };
-  } finally {
-    clearTimeout(t);
-  }
-}
-
-/** [{ index, email, name, avatar }] in /u/N order. Throws when Gmail/Google can't be reached at all. */
+/** [{ index, email, name, avatar }] in session /u/N order. */
 export async function fetchGoogleAccounts() {
   if (typeof chrome === 'undefined' || !chrome.runtime?.id) return [];
-  const metaPromise = fetchListAccounts().catch(() => []);
-  const slots = [];
-  let misses = 0;
-  for (let u = 0; u < MAX; u++) {
-    const acc = await readSlot(u);
-    if (!acc || slots.some((a) => a.email.toLowerCase() === acc.email.toLowerCase())) {
-      misses++;
-      if (misses >= 2) break;
-      continue;
-    }
-    misses = 0;
-    slots.push(acc);
-  }
-  const metaList = await metaPromise;
-  const metaByEmail = new Map(metaList.map((m) => [m.email.toLowerCase(), m]));
-
+  const metaList = await fetchListAccounts().catch(() => []);
+  const activeMeta = metaList.filter((m) => m.valid !== false);
   const merged = [];
-  for (const acc of slots) {
-    const meta = metaByEmail.get(acc.email.toLowerCase());
-    let name = meta?.name || '';
-    let avatar = meta?.avatar || '';
-    if (!avatar) {
-      const fb = await fetchSlotProfileFallback(acc.index);
-      avatar = fb.avatar || '';
-    }
-    merged.push({
-      index: acc.index,
-      email: acc.email,
-      name,
-      avatar,
-    });
-  }
 
-  // Append active Google accounts from ListAccounts even when Gmail Atom is inactive or skipped
-  for (const m of metaList) {
-    if (m.valid === false) continue;
-    if (merged.some((a) => a.email.toLowerCase() === m.email.toLowerCase())) continue;
-    const nextIdx = merged.length;
-    let avatar = m.avatar || '';
-    if (!avatar) {
-      const fb = await fetchSlotProfileFallback(nextIdx);
-      avatar = fb.avatar || '';
+  if (activeMeta.length) {
+    for (let u = 0; u < activeMeta.length; u++) {
+      const m = activeMeta[u];
+      let avatar = m.avatar || '';
+      if (!avatar) {
+        const fb = await fetchSlotProfileFallback(u);
+        avatar = fb.avatar || '';
+      }
+      merged.push({
+        index: u,
+        email: m.email,
+        name: m.name || '',
+        avatar,
+      });
     }
-    merged.push({
-      index: nextIdx,
-      email: m.email,
-      name: m.name || '',
-      avatar,
-    });
+  } else {
+    // Fallback via OneGoogle account widget only (never triggers HTTP Basic Auth prompts)
+    for (let u = 0; u < MAX; u++) {
+      const fb = await fetchSlotProfileFallback(u);
+      if (!fb.email || merged.some((a) => a.email.toLowerCase() === fb.email.toLowerCase())) break;
+      merged.push({
+        index: u,
+        email: fb.email,
+        name: '',
+        avatar: fb.avatar || '',
+      });
+    }
   }
 
   await store.set({ [CACHE]: merged });

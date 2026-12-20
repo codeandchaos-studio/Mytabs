@@ -72,3 +72,11 @@ test('packaged Chrome and Edge builds target distinct editions properly', () => 
     assert.match(manEdge.description, /Edge/i);
   }
 });
+
+test('extension scripts never probe /feed/atom that triggers browser Basic Auth popups', () => {
+  const gw = fs.readFileSync(path.join(ROOT, 'js', 'google-widget.js'), 'utf8');
+  const bg = fs.readFileSync(path.join(ROOT, 'js', 'background.js'), 'utf8');
+  assert.equal(/\/feed\/atom/i.test(gw), false);
+  assert.equal(/\/feed\/atom/i.test(bg), false);
+});
+

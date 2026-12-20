@@ -5,7 +5,7 @@ import path from 'node:path';
 
 import { parseListAccountsPayload, normalizeGoogleAvatar } from '../js/google-widget.js';
 import { extractGoogleSearchQuery, mergeRecentSearches } from '../js/search.js';
-import { parseAtomFeed } from '../js/background.js';
+import { normalizeCapturedNotification } from '../js/background.js';
 
 const ROOT = process.cwd();
 
@@ -53,25 +53,20 @@ test('mergeRecentSearches deduplicates and excludes deleted searches', () => {
   assert.deepEqual(list, ['Weather Today', 'Edge Extensions', 'Chrome Flags']);
 });
 
-test('parseAtomFeed reads Gmail notification entries cleanly without DOMParser', () => {
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
-  <feed>
-    <title>Gmail - Inbox for dharshan@gmail.com</title>
-    <entry>
-      <title>Security &amp; Login Alert</title>
-      <summary>New sign-in from Windows Chrome.</summary>
-      <link rel="alternate" href="https://mail.google.com/mail?message_id=123&amp;view=conv" type="text/html"/>
-      <issued>2026-12-10T10:15:00Z</issued>
-      <id>tag:gmail.google.com,2004:999111</id>
-      <author><name>Google</name><email>no-reply@accounts.google.com</email></author>
-    </entry>
-  </feed>`;
-  const parsed = parseAtomFeed(xml, 0);
-  assert.equal(parsed.email, 'dharshan@gmail.com');
-  assert.equal(parsed.entries.length, 1);
-  assert.equal(parsed.entries[0].title, 'Security & Login Alert');
-  assert.equal(parsed.entries[0].sender, 'Google');
-  assert.equal(parsed.entries[0].link, 'https://mail.google.com/mail?message_id=123&view=conv');
+test('normalizeCapturedNotification formats Google and web browser notifications cleanly', async () => {
+  const g = await normalizeCapturedNotification({
+    title: 'Security Alert',
+    body: 'New sign-in detected.',
+    origin: 'https://mail.google.com',
+    url: 'https://mail.google.com/mail/u/0/#inbox',
+    tag: 'sec1',
+    time: 1766200000000,
+  }, 'Google Chrome');
+  assert.equal(g.kind, 'google');
+  assert.equal(g.source, 'mail.google.com');
+  assert.equal(g.browser, 'Google Chrome');
+  assert.equal(g.unread, true);
+  assert.equal(await normalizeCapturedNotification({ title: '   ' }), null);
 });
 
 test('notifications replace clock toggle cleanly in manifest and HTML', () => {
