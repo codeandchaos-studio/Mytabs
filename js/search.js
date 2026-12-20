@@ -5,7 +5,10 @@ import * as store from './store.js';
 
 export const ENGINES = [
   { id: 'google', ph: 'Search Google or jump to an app', name: 'Google', host: 'google.com', url: (q) => `https://www.google.com/search?q=${q}` },
+  { id: 'bing', ph: 'Search Bing or jump to an app', name: 'Bing', host: 'bing.com', url: (q) => `https://www.bing.com/search?q=${q}` },
 ];
+
+const BING_MARK = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="#008373" d="M5 3v15.2l4.4 2.8 8.8-5.1v-4.2l-5.7-2.2 1.8 4.4-5.1 2.9V5.4z"/><path fill="#00A4EF" d="M9.2 16.8l9-5.1v4.2l-8.8 5.1z" opacity=".8"/></svg>';
 
 const HISTORY_KEY = 'mytabs:searchHistory';
 const HISTORY_REMOVED_KEY = 'mytabs:searchRemoved';
@@ -80,8 +83,8 @@ function score(app, q) {
   return i === q.length ? 30 : 0;
 }
 
-export function createSearch({ root, getApps, iconFor, getEngine, setEngine, getOptions = () => ({}) }) {
-  const multi = ENGINES.length > 1;
+export function createSearch({ root, getApps, iconFor, getEngine, setEngine, getEdition = () => 'chrome', getOptions = () => ({}) }) {
+  const availableEngines = () => (getEdition() === 'edge' ? [ENGINES[1], ENGINES[0]] : [ENGINES[0]]);
   root.innerHTML = `
     <div class="sr-results" id="srResults" aria-live="polite">
       <div class="sr-history-wrap" id="srHistoryWrap" hidden>
@@ -95,8 +98,8 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
     </div>
     <div class="sr-menu" id="srMenu" role="listbox" aria-label="Search with"></div>
     <div class="sr-bar">
-      <span class="sr-glass-icon">${ICON.search}</span>${multi ? `<button type="button" class="sr-engine" aria-label="Choose where to search" aria-haspopup="listbox"><span class="sr-ename"></span><span class="sr-chev">${ICON.chev}</span></button>` : `<span class="sr-engine sr-engine-static" title="Searching with Google">${GOOGLE_MARK}<span class="sr-ename">Google</span></span>`}
-      <input type="text" class="sr-input" placeholder="Search Google" spellcheck="false" autocomplete="off" aria-label="Search apps and Google">
+      <span class="sr-glass-icon">${ICON.search}</span><button type="button" class="sr-engine" aria-label="Choose where to search" aria-haspopup="listbox"><span class="sr-emark"></span><span class="sr-ename"></span><span class="sr-chev">${ICON.chev}</span></button>
+      <input type="text" class="sr-input" placeholder="Search" spellcheck="false" autocomplete="off" aria-label="Search apps and the web">
       <span class="sr-go" aria-hidden="true">${ICON.arrow}</span>
     </div>
     <div class="sr-hint"><div class="sr-hint-inner"></div></div>`;
@@ -104,7 +107,9 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
   const bar = root.querySelector('.sr-bar');
   const input = root.querySelector('.sr-input');
   const engineBtn = root.querySelector('.sr-engine');
+  const engineMark = engineBtn.querySelector('.sr-emark');
   const engineName = engineBtn.querySelector('.sr-ename');
+  const engineChev = engineBtn.querySelector('.sr-chev');
   const menu = root.querySelector('.sr-menu');
   const results = root.querySelector('.sr-results');
   const appsWrap = results.querySelector('#srAppsWrap');
@@ -193,11 +198,19 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
     update();
   }
 
-  const engine = () => ENGINES.find((e) => e.id === getEngine()) || ENGINES[0];
+  const engine = () => {
+    const list = availableEngines();
+    return list.find((e) => e.id === getEngine()) || list[0];
+  };
 
   function paintEngine() {
+    const list = availableEngines();
+    const multi = list.length > 1;
     const e = engine();
+    engineMark.innerHTML = e.id === 'bing' ? BING_MARK : GOOGLE_MARK;
     engineName.textContent = e.name;
+    engineBtn.classList.toggle('sr-engine-static', !multi);
+    if (engineChev) engineChev.hidden = !multi;
     engineBtn.title = `Searching with ${e.name}`;
     input.placeholder = root.classList.contains('open') ? e.ph : 'Search';
   }
@@ -233,7 +246,7 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
 
   function renderMenu() {
     menu.innerHTML = '';
-    for (const e of ENGINES) {
+    for (const e of availableEngines()) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'sr-opt';
@@ -250,15 +263,14 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
       menu.append(b);
     }
   }
-  if (multi) {
-    engineBtn.addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      const on = !root.classList.contains('menu-open');
-      if (on) renderMenu();
-      root.classList.toggle('menu-open', on);
-      if (on) menu.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
-    });
-  }
+  engineBtn.addEventListener('click', (ev) => {
+    if (availableEngines().length <= 1) return;
+    ev.stopPropagation();
+    const on = !root.classList.contains('menu-open');
+    if (on) renderMenu();
+    root.classList.toggle('menu-open', on);
+    if (on) menu.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+  });
 
   function filterHistory(q) {
     if (!q) return historyList.slice(0, MAX_SUGGESTIONS);

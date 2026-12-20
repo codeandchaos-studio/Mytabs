@@ -31,7 +31,14 @@
   <div class="widget-layer w-hold" id="widgetLayer"></div><!-- held until placed: see showWidgetsFirst in app.js -->
 
   <header class="topbar">
-    <nav class="profiles" id="profiles" aria-label="Mode"></nav>
+    <div class="topbar-left">
+      <nav class="profiles" id="profiles" aria-label="Mode"></nav>
+      <div class="edge-wx-pill" id="edgeWeatherPill" hidden title="Weather">
+        <span class="edge-wx-ico" id="edgeWxIcon"></span>
+        <span class="edge-wx-temp" id="edgeWxTemp">26°C</span>
+        <span class="edge-wx-city" id="edgeWxCity">Edge Weather</span>
+      </div>
+    </div>
     <div class="topbar-right">
       <button class="round-btn notif-btn" id="notifBtn" title="Notifications" aria-label="Notifications" aria-haspopup="dialog" aria-expanded="false">
         <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M6.8 9.8a5.2 5.2 0 0 1 10.4 0c0 4.6 1.8 6.1 1.8 6.1H5s1.8-1.5 1.8-6.1Z"/><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M10 19a2 2 0 0 0 4 0"/></svg>
@@ -52,6 +59,10 @@
   <div class="ep-pop notif-pop" id="notifPop" role="dialog" aria-label="Notifications" hidden></div>
   <div class="ep-pop myapps-pop" id="myAppsPop" role="dialog" aria-label="My Apps" hidden></div>
   <div class="ep-pop account-pop" id="accountPop" role="dialog" aria-label="Account Switcher" hidden></div>
+  <div class="tb-toast" id="topbarToast" role="status" hidden>
+    <span class="tb-toast-msg" id="topbarToastMsg"></span>
+    <button type="button" class="tb-toast-btn" id="topbarToastBtn">Open Settings</button>
+  </div>
 
   <footer class="dock-wrap">
    <div class="dock-stack" id="dockStack">

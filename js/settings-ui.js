@@ -44,7 +44,8 @@ export function buildSettings(container, sections, ctx) {
     wrap.className = 's-label';
     const t = document.createElement('div');
     t.className = 's-title';
-    t.textContent = item.label;
+    t.textContent = text(item.label);
+    if (typeof item.label === 'function') refreshers.push(() => { t.textContent = text(item.label); });
     wrap.append(t);
     if (item.hint) {
       const h = document.createElement('div');

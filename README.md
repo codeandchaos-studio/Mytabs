@@ -23,6 +23,7 @@
 ```text
 +-----------------------------------------------------------------------------+
 |  STUDIO     : CODE & CHAOS (https://codeandchaos.dpdns.org/)                |
+|  INSTAGRAM  : https://www.instagram.com/_codeandchaos.studio_/              |
 |  WEBSITE    : https://mytabs.codeandchaos.dpdns.org/                        |
 |  PRODUCT    : MyTabs (tabs refined)                                         |
 |  PLATFORMS  : Google Chrome & Microsoft Edge (plus Brave, Arc, Opera)       |
@@ -60,7 +61,7 @@ Pick your browser below and follow the **4 simple steps**.
 </p>
 
 1. **Download the ZIP file**:
-   Click **[Download MyTabs.zip](https://github.com/codeandchaos-studio/Mytabs/releases/latest/download/MyTabs.zip)** (or open the [Releases page](https://github.com/codeandchaos-studio/Mytabs/releases/latest) and download `MyTabs-Chrome-v1.1.0.zip`).
+   Click **[Download MyTabs.zip](https://github.com/codeandchaos-studio/Mytabs/releases/latest/download/MyTabs.zip)** (or open the [Releases page](https://github.com/codeandchaos-studio/Mytabs/releases/latest) and download `MyTabs-Chrome-v1.2.0.zip`).
 2. **Extract (Unzip) the folder**:
    Right-click the downloaded `.zip` file and click **Extract All**. Save the `MyTabs` folder in a safe place (like `Documents\MyTabs`). **Do not delete this folder**, because Chrome runs the extension from it.
 3. **Open Chrome Extensions & turn on Developer Mode**:
@@ -79,7 +80,7 @@ Pick your browser below and follow the **4 simple steps**.
 </p>
 
 No Developer Mode needed on Microsoft Edge:
-1. Open the **MyTabs** listing on the **Microsoft Edge Add-ons** store.
+1. Open the **[MyTabs listing on Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/apnobfhpampefplebnacbgdgfblfmfik)** (Store ID: `0RDCK9897D81`).
 2. Click **Get** and then **Add extension**.
 3. Open a new tab and click **Keep changes** if Edge asks.
 4. Future updates arrive automatically through Edge, and a small **Updated** card with a **What's new** button appears in the bottom-right corner on your next new tab.
@@ -102,13 +103,13 @@ No Developer Mode needed on Microsoft Edge:
 
 ## What Makes MyTabs Special
 
+- **Dedicated Chrome & Edge Editions**: Chrome builds come with Google Search, the 9-dot Google Workspace **My Apps** menu, and 3D sculpted glass; Microsoft Edge builds feature Fluent UI design, Bing search (with Google option), a **Microsoft 365 & Apps** waffle launcher, and a top-left Weather badge.
 - **Two Dedicated Modes (`Hang Out` & `Work`)**: Switch instantly between **Hang Out** (default **Sunset** wallpaper, streaming & gaming app picks) and **Work** (default **Summit** wallpaper, engineering & productivity app picks).
 - **10 Built-In Landscapes + On-Device 3D Engine**: Choose from **Sunset**, **Summit**, **Aurora**, **Peaks**, **Dawn**, **Drift**, **Emerald**, **Valley**, **Meadow**, and **Skyline**, or create custom depth wallpapers on your own computer.
 - **Top-Right Notifications (Red Dot)**: Catch missed Chrome or Edge browser notifications and signed-in Google alerts with a simple red dot indicator and manage preferences in Settings.
-- **Top-Right My Apps (9-Dot Grid)**: Click the 9-dot launcher and press **Customize** to add (`+`), remove (`-`), reorder, or save custom web links.
-- **Top-Right Account Switcher**: Switch cleanly between signed-in Google accounts (`/u/0`, `/u/1`, ...) with profile pictures and jump straight into Gmail, Drive, Calendar, or Account settings, or hide it anytime.
-- **Google-Focused Search & 4 Recent Searches**: One sculpted glass search bar for instant app matching and Google search, showing your last 4 real Google searches above the bar.
-- **Sculpted 3D Glass Dock & Glass Settings Sidebar**: Translucent 3D glass app bar with 32 **Hang Out Picks** and 34 **Work Picks**, plus a frosted Settings sidebar with live **Glass Accent** color themes.
+- **Top-Right Account Switcher (Auto-Sync)**: Switch cleanly between signed-in accounts (`/u/0`, `/u/1`, ...) with profile pictures and automatic sync when new accounts sign in, and turn it back on anytime in **Settings > Top bar**.
+- **Search & 4 Live Recent Searches**: One sculpted search bar for instant app matching and web search, showing your last 4 real recent searches above the bar.
+- **Sculpted Dock & Glass Settings Sidebar**: 3D dock with 32 **Hang Out Picks** and 34 **Work Picks**, plus a frosted Settings sidebar with live **Glass Accent** color themes.
 
 ---
 
@@ -133,11 +134,12 @@ Mytabs/
 ├── newtab.html / styles.css      Main workspace, 3D glass dock, Settings sidebar
 ├── engine.html / engine.css      Local 3D depth cutout wallpaper tool
 ├── js/
-│   ├── app.js                    Modes (Hang Out / Work), dock, clock, wallpapers, backup
-│   ├── enterprise-topbar.js      9-dot My Apps (+ / -) launcher & Account Switcher
+│   ├── app.js                    Modes (Hang Out / Work), dock, clock, Top bar settings, backup
+│   ├── editions.js               Chrome Edition vs Edge Edition target configuration
+│   ├── enterprise-topbar.js      My Apps / Microsoft 365 launcher & auto-sync Account Switcher
 │   ├── notifications.js          Notifications center popover & red dot indicator
 │   ├── background.js             Google & browser notification listener
-│   ├── search.js                 Google search, app jump, live 4-item recent history
+│   ├── search.js                 Google / Bing search, app jump, live 4-item recent history
 │   ├── widgets*.js / team-*.js   Modular widget system
 │   └── updates.js                URL-pinned GitHub release update checker
 ├── assets/                       MyTabs icons, lockup, fonts, and 10 wallpapers
@@ -145,8 +147,8 @@ Mytabs/
 ├── scripts/                      Build & verification scripts
 ├── tests/                        Node.js unit test suite
 ├── release/
-│   ├── Chrome/                   MyTabs/ unpacked folder, MyTabs-Chrome-v1.1.0.zip, MyTabs.zip
-│   └── Edge/                     MyTabs-Edge-v1.1.0.zip (Store-ready flat ZIP)
+│   ├── Chrome/                   MyTabs/ unpacked Chrome Edition, MyTabs-Chrome-v1.2.0.zip, MyTabs.zip
+│   └── Edge/                     MyTabs-Edge-v1.2.0.zip (Fluent Edge Store flat ZIP)
 └── .github/workflows/            CI verification & automated GitHub Release workflow
 ```
 

@@ -74,10 +74,9 @@ test('parseAtomFeed reads Gmail notification entries cleanly without DOMParser',
   assert.equal(parsed.entries[0].link, 'https://mail.google.com/mail?message_id=123&view=conv');
 });
 
-test('v1.1.0 replaces clock toggle with Notifications and upgrades manifest cleanly', () => {
+test('notifications replace clock toggle cleanly in manifest and HTML', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
   const html = fs.readFileSync(path.join(ROOT, 'newtab.html'), 'utf8');
-  assert.equal(manifest.version, '1.1.0');
   assert.ok(manifest.permissions.includes('history'));
   assert.ok(manifest.permissions.includes('notifications'));
   assert.ok(manifest.permissions.includes('alarms'));
@@ -115,7 +114,8 @@ test('packages exclude updater.js and unzip.js across Chrome and Edge releases',
     assert.equal(raw.includes(Buffer.from('MyTabs/manifest.json')), true);
   }
 
-  const edgeZip = path.resolve('release/Edge/MyTabs-Edge-v1.1.0.zip');
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  const edgeZip = path.resolve(`release/Edge/MyTabs-Edge-v${pkg.version}.zip`);
   if (fs.existsSync(edgeZip)) {
     const raw = fs.readFileSync(edgeZip);
     assert.equal(raw.includes(Buffer.from('js/updater.js')), false);

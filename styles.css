@@ -3234,3 +3234,100 @@ a.ma-tile:hover { background: rgba(255,255,255,.12); border-color: rgba(255,255,
 .about-brand-name { font: 700 15px/1.2 Inter, system-ui, sans-serif; color: #fff; }
 .about-brand-tag { font: 500 12px/1.2 Inter, system-ui, sans-serif; color: rgba(255,255,255,.58); }
 .about-ver-pill { font: 600 11.5px Inter, system-ui, sans-serif; color: rgba(255,255,255,.82); padding: 4px 8px; border-radius: 8px; background: rgba(255,255,255,.09); }
+
+/* ---------- Top-Left Edge Weather Pill & Restore Toast ---------- */
+.topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.edge-wx-pill {
+  display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 13px;
+  border-radius: 10px; cursor: pointer;
+  background: rgba(28, 32, 38, .66);
+  border: 1px solid rgba(255,255,255,.14);
+  backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
+  box-shadow: 0 8px 20px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.22);
+  color: rgba(255,255,255,.94); font: 600 13px/1 'Segoe UI Variable', 'Segoe UI', Inter, system-ui, sans-serif;
+  transition: background .18s ease, border-color .18s ease;
+}
+.edge-wx-pill:hover { background: rgba(38, 44, 52, .82); border-color: rgba(76, 194, 255, .45); }
+.edge-wx-pill[hidden] { display: none; }
+.edge-wx-ico { width: 18px; height: 18px; display: grid; place-items: center; }
+.edge-wx-ico svg { width: 100%; height: 100%; }
+.edge-wx-city { font-weight: 500; color: rgba(255,255,255,.68); }
+
+.tb-toast {
+  position: fixed; left: 50%; top: 76px; transform: translateX(-50%) translateY(-6px); z-index: 30;
+  display: inline-flex; align-items: center; gap: 12px; padding: 9px 10px 9px 14px;
+  border-radius: 12px; background: rgba(14, 18, 24, .92); border: 1px solid rgba(255,255,255,.18);
+  color: #fff; font: 500 12.5px Inter, system-ui, sans-serif;
+  box-shadow: 0 16px 38px rgba(0,0,0,.45);
+  opacity: 0; transition: opacity .22s ease, transform .22s ease;
+}
+.tb-toast.in { opacity: 1; transform: translateX(-50%) translateY(0); }
+.tb-toast[hidden] { display: none; }
+.tb-toast-btn {
+  border: 0; border-radius: 8px; padding: 6px 10px; cursor: pointer;
+  background: var(--ui-accent, #4c9aff); color: #fff; font: 600 12px Inter, system-ui, sans-serif;
+}
+
+.ac-sync-note {
+  font: 500 11px/1.3 Inter, system-ui, sans-serif; color: rgba(255,255,255,.55);
+  margin: -4px 0 8px;
+}
+
+/* ---------- Microsoft Edge Edition: Fluent / Mica Visual Language ---------- */
+body[data-edition="edge"] {
+  font-family: 'Segoe UI Variable Text', 'Segoe UI', Inter, system-ui, sans-serif;
+  --tile-radius: 10px;
+}
+body[data-edition="edge"] .profiles {
+  border-radius: 10px; padding: 3px;
+  background: rgba(24, 28, 34, .68);
+  border: 1px solid rgba(255,255,255,.14);
+  box-shadow: 0 8px 22px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.16);
+}
+body[data-edition="edge"] .profiles .pill-thumb { border-radius: 7px; background: #0078D4; }
+body[data-edition="edge"] .profiles button { border-radius: 7px; font-weight: 600; }
+body[data-edition="edge"] .profiles button[aria-pressed="true"] { color: #fff; }
+body[data-edition="edge"] .round-btn {
+  border-radius: 10px;
+  background: rgba(24, 28, 34, .68);
+  border-color: rgba(255,255,255,.15);
+  box-shadow: 0 6px 16px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.16);
+}
+body[data-edition="edge"] .round-btn:hover { background: rgba(38, 44, 52, .82); border-color: rgba(76, 194, 255, .45); }
+body[data-edition="edge"] .round-btn[aria-pressed="true"] { background: #0078D4; color: #fff; border-color: rgba(76, 194, 255, .6); }
+body[data-edition="edge"] .acc-ring {
+  border-radius: 10px; padding: 2px;
+  background: linear-gradient(135deg, #0078D4 0%, #4CC2FF 100%);
+}
+body[data-edition="edge"] .acc-ring.lg { border-radius: 16px; }
+body[data-edition="edge"] .acc-avatar,
+body[data-edition="edge"] .acc-avatar-img { border-radius: 8px; }
+body[data-edition="edge"] .acc-avatar.lg,
+body[data-edition="edge"] .acc-avatar.lg .acc-avatar-img { border-radius: 13px; }
+body[data-edition="edge"] .dock {
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(32, 36, 44, .76) 0%, rgba(20, 24, 30, .86) 100%);
+  border: 1px solid rgba(255,255,255,.15);
+  box-shadow: 0 22px 54px rgba(0,0,0,.52), inset 0 1px 0 rgba(255,255,255,.22);
+}
+body[data-edition="edge"] .dock::before { background: linear-gradient(90deg, transparent, rgba(76,194,255,.45), transparent); }
+body[data-edition="edge"] .sr-bar {
+  border-radius: 10px;
+  background: rgba(26, 30, 38, .82);
+  border: 1px solid rgba(255,255,255,.18);
+  box-shadow: 0 14px 36px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.16);
+}
+body[data-edition="edge"] .search.open .sr-bar {
+  border-color: rgba(76, 194, 255, .65);
+  box-shadow: 0 20px 52px rgba(0,0,0,.46), 0 0 0 1px rgba(76, 194, 255, .32);
+}
+body[data-edition="edge"] .sr-results,
+body[data-edition="edge"] .sr-menu,
+body[data-edition="edge"] .ep-pop,
+body[data-edition="edge"] dialog.settings {
+  border-radius: 12px;
+  background: rgba(24, 28, 34, .92);
+  border-color: rgba(255,255,255,.15);
+}
+body[data-edition="edge"] .sr-go { border-radius: 8px; background: #0078D4; color: #fff; }
+body[data-edition="edge"] .ac-row.active { border-color: rgba(76, 194, 255, .5); background: rgba(0, 120, 212, .22); }

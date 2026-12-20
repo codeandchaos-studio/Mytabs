@@ -2,6 +2,12 @@
 
 Plain-language release highlights shown automatically on GitHub Releases.
 
+## v1.2.0
+
+- **Dedicated Edge Edition & Chrome Edition**: Built two tailored editions: Chrome Edition keeps Google Workspace apps, Google search, and sculpted 3D glass; Edge Edition features Microsoft Fluent styling, Bing search (with quick switch to Google), Microsoft 365 launcher apps (Outlook, OneDrive, Word, Excel, PowerPoint, Teams, OneNote, To Do), and a top-left Weather badge.
+- **Automatic Google Account Sync**: Newly signed-in Google accounts now appear automatically when you open a new tab, return from signing in, or open the Account Switcher menu without missing accounts on non-Gmail slots.
+- **New Top Bar Section in Settings**: Moved Account Switcher, My Apps / Microsoft 365 launcher, Notifications button, Edge Weather badge, and Auto-hide top bar into their own **Top bar** settings section. Hiding the Account Switcher also shows a quick toast with one-click restore back into Settings.
+
 ## v1.1.0
 
 - **Bigger Browser Tab Icon**: Made the MyTabs icon bigger and clearer in browser tabs so you can spot your New Tab easily next to other tabs.

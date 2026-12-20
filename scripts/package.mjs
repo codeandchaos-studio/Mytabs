@@ -154,13 +154,22 @@ fs.writeFileSync(path.join(chromeDir, chromeCanonical), chromeZipBuf);
 writeChecksums(chromeDir, 'MyTabs-Chrome-SHA256SUMS.txt', [chromeVersioned, chromeCanonical]);
 
 // 2. Microsoft Edge Add-ons Store Release (release/Edge/)
-// Flat ZIP root (manifest.json at root) with STORE_BUILD enabled so Edge Store manages updates.
+// Dedicated Edge Edition: Fluent design, Bing + Google search, Microsoft 365 waffle, top-left weather pill, and STORE_BUILD = true.
+const edgeManifest = {
+  ...manifest,
+  description: 'MyTabs for Edge: Fluent new tab with Bing search, Microsoft 365 launcher, account switcher, notifications, and widgets.',
+};
 const edgeEntries = [];
 for (const f of files) {
   let data = fs.readFileSync(f.full);
   if (f.rel === 'js/updates.js') {
     const patched = data.toString('utf8').replace('export const STORE_BUILD = false;', 'export const STORE_BUILD = true;');
     data = Buffer.from(patched, 'utf8');
+  } else if (f.rel === 'js/editions.js') {
+    const patched = data.toString('utf8').replace("export const BUILD_EDITION = 'chrome';", "export const BUILD_EDITION = 'edge';");
+    data = Buffer.from(patched, 'utf8');
+  } else if (f.rel === 'manifest.json') {
+    data = Buffer.from(JSON.stringify(edgeManifest, null, 2) + '\n', 'utf8');
   }
   edgeEntries.push({ zipPath: f.rel, data });
 }

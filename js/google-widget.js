@@ -84,18 +84,18 @@ async function fetchListAccounts() {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 7000);
   try {
-    let res = await fetch('https://accounts.google.com/ListAccounts?json=standard&source=ogb&md=1&mo=1&mn=1&hl=en', {
-      method: 'POST',
+    let res = await fetch('https://accounts.google.com/ListAccounts?gpsia=1&source=ogb&md=1&mo=1&mn=1&hl=en', {
       credentials: 'include',
       cache: 'no-store',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: 'source=ogb&md=1&mo=1&mn=1',
       signal: ctrl.signal,
     }).catch(() => null);
     if (!res || !res.ok) {
-      res = await fetch('https://accounts.google.com/ListAccounts?gpsia=1&source=ogb&md=1&mo=1&mn=1&hl=en', {
+      res = await fetch('https://accounts.google.com/ListAccounts?json=standard&source=ogb&md=1&mo=1&mn=1&hl=en', {
+        method: 'POST',
         credentials: 'include',
         cache: 'no-store',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'source=ogb&md=1&mo=1&mn=1',
         signal: ctrl.signal,
       }).catch(() => null);
     }
@@ -152,10 +152,15 @@ export async function fetchGoogleAccounts() {
   if (typeof chrome === 'undefined' || !chrome.runtime?.id) return [];
   const metaPromise = fetchListAccounts().catch(() => []);
   const slots = [];
+  let misses = 0;
   for (let u = 0; u < MAX; u++) {
     const acc = await readSlot(u);
-    // a number past the last account isn't signed in (or Gmail sends it back to /u/0)
-    if (!acc || slots.some((a) => a.email.toLowerCase() === acc.email.toLowerCase())) break;
+    if (!acc || slots.some((a) => a.email.toLowerCase() === acc.email.toLowerCase())) {
+      misses++;
+      if (misses >= 2) break;
+      continue;
+    }
+    misses = 0;
     slots.push(acc);
   }
   const metaList = await metaPromise;
@@ -178,15 +183,21 @@ export async function fetchGoogleAccounts() {
     });
   }
 
-  // Append active Google accounts from ListAccounts that didn't appear via Gmail Atom feeds
+  // Append active Google accounts from ListAccounts even when Gmail Atom is inactive or skipped
   for (const m of metaList) {
     if (m.valid === false) continue;
     if (merged.some((a) => a.email.toLowerCase() === m.email.toLowerCase())) continue;
+    const nextIdx = merged.length;
+    let avatar = m.avatar || '';
+    if (!avatar) {
+      const fb = await fetchSlotProfileFallback(nextIdx);
+      avatar = fb.avatar || '';
+    }
     merged.push({
-      index: merged.length,
+      index: nextIdx,
       email: m.email,
       name: m.name || '',
-      avatar: m.avatar || '',
+      avatar,
     });
   }
 

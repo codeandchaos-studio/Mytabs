@@ -17,6 +17,7 @@ import { checkForUpdate, dismissUpdate, currentVersion, compareVersions, STORE_B
 import { pictureColors, clockFillFor, swatchBg, BASE_SWATCHES } from './palette.js';
 import { initEnterpriseTopbar } from './enterprise-topbar.js';
 import { initNotifications } from './notifications.js';
+import { resolveEdition, EDITION_META } from './editions.js';
 
 // Built-in Notes app: a tile like any other, opening the notes overlay (newtab.html#notes).
 const NOTES_URL = new URL('newtab.html#notes', location.href).href;
@@ -28,6 +29,9 @@ import {
 const $ = (s, el = document) => el.querySelector(s);
 const uid = () => Math.random().toString(36).slice(2, 10);
 const ICON_TTL = 1000 * 60 * 60 * 24 * 30; // re-check cached icons monthly
+const currentEdition = resolveEdition();
+let lastWeatherPayload = null;
+let toastTimer = null;
 
 const DEFAULT_SETTINGS = {
   brandfetchId: '',
@@ -41,8 +45,9 @@ const DEFAULT_SETTINGS = {
   notifHidePreview: false,
   night: false,
   uiAccent: 'azure',   // glass accent theme for Settings & controls
-  myAppsOn: true,      // top-right 9-dot My Apps launcher
-  accountSwitcherOn: true, // top-right Google Account Switcher
+  myAppsOn: true,      // top-right My Apps launcher
+  accountSwitcherOn: true, // top-right Account Switcher
+  edgeTopWeather: true,    // Edge Edition: top-left weather pill beside mode switch
   topbarAutoHide: false,   // hide top bar until hover for minimal view
   barStyle: 'bar',     // 'bar' | 'drawer'
   barCount: 8,         // icons visible in the app bar
@@ -116,7 +121,7 @@ function loadClock(st = state) {
 }
 
 // Settings that always stay the same in both modes, even with separate setups.
-const SHARED_KEYS = ['searchApps', 'searchNewTab', 'searchAnywhere', 'searchHints', 'modesOn', 'splitModes', 'showAdvanced', 'brandfetchId', 'weatherLoc', 'builtinClockTop', 'updateCheck', 'uiAccent', 'myAppsOn', 'accountSwitcherOn', 'topbarAutoHide', 'notificationsOn', 'notifWebOn', 'notifGoogleOn', 'notifDesktopToast', 'notifHidePreview'];
+const SHARED_KEYS = ['searchApps', 'searchNewTab', 'searchAnywhere', 'searchHints', 'modesOn', 'splitModes', 'showAdvanced', 'brandfetchId', 'weatherLoc', 'builtinClockTop', 'updateCheck', 'uiAccent', 'myAppsOn', 'accountSwitcherOn', 'edgeTopWeather', 'topbarAutoHide', 'notificationsOn', 'notifWebOn', 'notifGoogleOn', 'notifDesktopToast', 'notifHidePreview'];
 
 /**
  * Bring stored state up to date and line it up with the active mode:
@@ -154,7 +159,8 @@ function normalize(st) {
   for (const p of st.profiles) {
     if (LEGACY_WALLS.has(p.wallpaper)) p.wallpaper = p.id === 'work' ? 'summit' : 'sunset';
   }
-  st.settings.searchEngine = 'google';
+  if (currentEdition !== 'edge') st.settings.searchEngine = 'google';
+  else if (!['bing', 'google'].includes(st.settings.searchEngine)) st.settings.searchEngine = 'bing';
   // Which settings sections are open stays in this tab. A new tab starts with them closed.
   delete st.settings.openSections;
   st.modeSettings = st.modeSettings || {};
@@ -1446,6 +1452,7 @@ const ICON = {
   weather: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="8" r="3"/><path d="M8.5 2.5v1M3 8h1M4.6 4.1l.7.7"/><path d="M8 19h9.5a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.6 1.2A2.9 2.9 0 0 0 8 19z"/></svg>',
   modes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="5"/><circle cx="16" cy="12" r="3" fill="currentColor"/></svg>',
   about: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/></svg>',
+  topbar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9.5h18"/><circle cx="7" cy="7" r=".8" fill="currentColor"/><circle cx="17" cy="7" r=".8" fill="currentColor"/></svg>',
   notifications: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.8 9.8a5.2 5.2 0 0 1 10.4 0c0 4.6 1.8 6.1 1.8 6.1H5s1.8-1.5 1.8-6.1Z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>',
   data: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7" ry="2.8"/><path d="M5 6v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6M5 12v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-6"/></svg>',
 };
@@ -1691,15 +1698,42 @@ const SETTINGS = [
         get: () => !!state.settings.splitModes,
         set: (v) => { setSplitModes(v); syncAdvanced(); },
       },
+    ],
+  },
+  {
+    id: 'topbar',
+    title: 'Top bar',
+    icon: ICON.topbar,
+    summary: () => {
+      const ed = EDITION_META[currentEdition] || EDITION_META.chrome;
+      const items = [
+        state.settings.myAppsOn !== false ? (currentEdition === 'edge' ? 'Microsoft 365' : 'My Apps') : null,
+        state.settings.accountSwitcherOn !== false ? 'Account Switcher' : null,
+        state.settings.notificationsOn !== false ? 'Notifications' : null,
+      ].filter(Boolean);
+      return `${ed.short} · ${items.length ? items.join(', ') : 'All buttons hidden'}`;
+    },
+    items: [
       {
-        type: 'toggle', key: 'myAppsOn', label: 'Show My Apps launcher',
-        hint: 'Top-right 9-dot customizable workspace app menu',
+        type: 'toggle', key: 'accountSwitcherOn', label: 'Show Account Switcher',
+        hint: () => `${EDITION_META[currentEdition].accountLabel}. Turn back on here anytime if hidden`,
         onChange: () => { enterpriseTopbar?.syncVisibility(); fitTopbar(); },
       },
       {
-        type: 'toggle', key: 'accountSwitcherOn', label: 'Show Account Switcher',
-        hint: 'Top-right browser Google account switcher',
+        type: 'toggle', key: 'myAppsOn', label: () => (currentEdition === 'edge' ? 'Show Microsoft 365 launcher' : 'Show My Apps launcher'),
+        hint: () => (currentEdition === 'edge' ? 'Top-right Microsoft 365 waffle grid' : 'Top-right 9-dot customizable workspace app menu'),
         onChange: () => { enterpriseTopbar?.syncVisibility(); fitTopbar(); },
+      },
+      {
+        type: 'toggle', key: 'notificationsOn', label: 'Show Notifications button',
+        hint: 'Top-right bell with red dot indicator',
+        onChange: () => { notificationsUI?.syncVisibility(); fitTopbar(); },
+      },
+      {
+        type: 'toggle', key: 'edgeTopWeather', label: 'Top-left Weather badge',
+        when: () => currentEdition === 'edge',
+        hint: 'Edge Edition layout pill next to the mode switcher',
+        onChange: () => { applyEdgeWeatherPill(); fitTopbar(); },
       },
       {
         type: 'toggle', key: 'topbarAutoHide', label: 'Auto-hide top bar', advanced: true,
@@ -1777,23 +1811,23 @@ const SETTINGS = [
     id: 'about',
     title: 'About',
     icon: ICON.about,
-    summary: () => `MyTabs ${appVersion || '1.1.0'} · tabs refined${updateFound ? ` · ${updateFound.version} is out` : ''}`,
+    summary: () => `MyTabs ${appVersion || '1.2.0'} · ${EDITION_META[currentEdition].label}${updateFound ? ` · ${updateFound.version} is out` : ''}`,
     items: [
       {
         type: 'custom',
         render: (el) => {
-          el.innerHTML = `<div class="about-brand"><img class="about-ico" src="assets/icon48.png" alt="MyTabs"><div class="about-brand-text"><span class="about-brand-name">MyTabs</span><span class="about-brand-tag">tabs refined</span></div><span class="about-ver-pill">v${appVersion || '1.1.0'}</span></div>`;
+          el.innerHTML = `<div class="about-brand"><img class="about-ico" src="assets/icon48.png" alt="MyTabs"><div class="about-brand-text"><span class="about-brand-name">MyTabs · ${EDITION_META[currentEdition].label}</span><span class="about-brand-tag">tabs refined</span></div><span class="about-ver-pill">v${appVersion || '1.2.0'}</span></div>`;
         },
       },
       {
         type: 'toggle', key: 'updateCheck', label: 'Tell me about new versions',
-        when: () => !STORE_BUILD,
+        when: () => currentEdition !== 'edge' && !STORE_BUILD,
         hint: 'Checks GitHub once a day and shows a small notice in the bottom right',
         onChange: (v) => { if (v) showUpdate(); else hideUpdate(); },
       },
       {
         type: 'buttons', label: 'Updates', hint: () => updateHint,
-        when: () => !STORE_BUILD,
+        when: () => currentEdition !== 'edge' && !STORE_BUILD,
         buttons: [
           { label: 'Check now', onClick: async () => {
             updateHint = 'Checking…'; settingsUI.refresh();
@@ -1810,7 +1844,7 @@ const SETTINGS = [
       },
       {
         type: 'buttons', label: 'Updates',
-        when: () => STORE_BUILD,
+        when: () => currentEdition === 'edge' || STORE_BUILD,
         hint: 'Managed automatically by Microsoft Edge Add-ons',
         buttons: [
           { label: 'What’s new', onClick: () => window.open(`https://github.com/${REPO}/releases`, '_blank', 'noopener') },
@@ -2490,6 +2524,8 @@ async function weatherCoords() {
 }
 
 function paintWeather(w) {
+  lastWeatherPayload = w;
+  applyEdgeWeatherPill();
   if (!w || !state.settings.weatherOn) { wxEl.hidden = true; return; }
   $('#wxIcon').innerHTML = iconSvg(w.code, w.isDay);
   $('#wxTemp').textContent = `${Math.round(w.temp)}°${w.unit === 'fahrenheit' ? 'F' : 'C'}`;
@@ -2784,7 +2820,8 @@ const searchUI = createSearch({
   },
   iconFor: (a) => iconSrc(a),
   // With "Remember last service" off, a pick in the bar lasts for this tab only.
-  getEngine: () => tabEngine || state?.settings?.searchEngine || 'google',
+  getEdition: () => currentEdition,
+  getEngine: () => tabEngine || state?.settings?.searchEngine || EDITION_META[currentEdition].defaultEngine,
   setEngine: (id) => { if (state.settings.searchRemember === false) tabEngine = id; else { tabEngine = null; state.settings.searchEngine = id; save(); } },
   getOptions: () => ({
     apps: state?.settings?.searchApps !== false,
@@ -2852,8 +2889,51 @@ const widgets = createWidgetLayer({
 
 let enterpriseTopbar = null;
 let notificationsUI = null;
+
 function applyTopbarAutoHide() {
   $('.topbar')?.classList.toggle('autohide', !!state?.settings?.topbarAutoHide);
+}
+
+function applyEdgeWeatherPill() {
+  const pill = $('#edgeWeatherPill');
+  if (!pill) return;
+  const show = currentEdition === 'edge' && state?.settings?.edgeTopWeather !== false;
+  pill.hidden = !show;
+  if (!show) return;
+  const w = lastWeatherPayload;
+  const icoEl = $('#edgeWxIcon');
+  const tempEl = $('#edgeWxTemp');
+  const cityEl = $('#edgeWxCity');
+  if (w) {
+    if (icoEl) icoEl.innerHTML = iconSvg(w.code, w.isDay);
+    if (tempEl) tempEl.textContent = `${Math.round(w.temp)}°${w.unit === 'fahrenheit' ? 'F' : 'C'}`;
+    if (cityEl) cityEl.textContent = w.name || 'Local';
+  } else {
+    if (icoEl) icoEl.innerHTML = iconSvg(2, 1);
+    if (tempEl) tempEl.textContent = state?.settings?.weatherUnit === 'fahrenheit' ? '79°F' : '26°C';
+    if (cityEl) cityEl.textContent = 'Edge Weather';
+  }
+}
+
+function showTopbarToast(message, sectionId = 'topbar') {
+  const toast = $('#topbarToast');
+  const msg = $('#topbarToastMsg');
+  const btn = $('#topbarToastBtn');
+  if (!toast || !msg || !btn) return;
+  msg.textContent = message;
+  btn.onclick = () => {
+    clearTimeout(toastTimer);
+    toast.classList.remove('in');
+    toast.hidden = true;
+    openSettings(sectionId);
+  };
+  toast.hidden = false;
+  requestAnimationFrame(() => toast.classList.add('in'));
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('in');
+    setTimeout(() => { toast.hidden = true; }, 240);
+  }, 5500);
 }
 
 /* ============================ boot ============================ */
@@ -2962,17 +3042,22 @@ async function boot() {
   document.body.dataset.mode = state.activeProfile;
   applyTypeStyle();
   initSettings();
+  document.body.dataset.edition = currentEdition;
   enterpriseTopbar = initEnterpriseTopbar({
     getSettings: () => state.settings,
     save,
+    getEdition: () => currentEdition,
     onVisibilityChange: () => { settingsUI.refresh(); fitTopbar(); },
     onOpenPopover: () => notificationsUI?.close(),
+    onHideAccount: () => showTopbarToast('Account Switcher hidden. Turn it back on in Settings > Top bar.', 'topbar'),
   });
   notificationsUI = initNotifications({
     getSettings: () => state.settings,
     onOpenPopover: () => enterpriseTopbar?.closeAll(),
     onOpenSettings: (id) => openSettings(id),
   });
+  $('#edgeWeatherPill')?.addEventListener('click', () => openSettings('weather'));
+  applyEdgeWeatherPill();
   enterpriseTopbar?.syncVisibility();
   notificationsUI?.syncVisibility();
   applyTopbarAutoHide();
